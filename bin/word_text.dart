@@ -1,13 +1,13 @@
 /// Prints the text of each `.docx` named, as a model would be given it:
 ///
-///     dart run is_documents_module:word_text report.docx
+///     dart run is_docx_module:word_text report.docx
 ///
 /// Exits 1 when any file can't be read as one, saying why.
 library;
 
 import 'dart:io';
 
-import 'package:is_documents_module/is_documents_module.dart';
+import 'package:is_docx_module/is_docx_module.dart';
 
 void main(List<String> paths) {
   for (final path in paths) {

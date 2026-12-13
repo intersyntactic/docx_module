@@ -1,9 +1,9 @@
-# is_documents_module
+# is_docx_module
 
-intersyntactic's documents module: what a document holds, as Dart types, and
-pure-Dart readers that turn a file's bytes into one. It starts with a Word
-document's text, so an agent asked to read the incoming reports is given
-their words, not their XML.
+intersyntactic's docx module: a Word document (`.docx`) read in pure Dart
+as text, and each part its text leaves a hole for read back by its handle.
+An agent asked to read the incoming reports is given their words, not their
+XML, and can go only as deep into a document as it wants.
 
 It is not a driver. Reading a file is an effect: a tool describes it, the
 airlock decides and records it, and the file driver hands back bytes.
@@ -13,7 +13,7 @@ Dart, and starts no process: it runs on every Flutter target
 [#466](https://github.com/enspyrco/intersyntactic/issues/466)).
 
 ```dart
-import 'package:is_documents_module/is_documents_module.dart';
+import 'package:is_docx_module/is_docx_module.dart';
 
 final report = WordDocument.read(bytes); // throws FormatException, saying why
 print(report.text);
@@ -56,9 +56,19 @@ The document as a person reading it sees it now, in light Markdown:
 A part whose content isn't in the text leaves a hole that names it, so a
 reader knows something is there rather than reading past a gap. Each is
 numbered by kind in reading order (`c1`, `c2`, `d1`), as a handle for a
-tool that reads that part. A handle is a `DocumentPartHandle` from
-[is_document_part_vocabulary](https://pub.dev/packages/is_document_part_vocabulary),
-which fixes its spelling.
+tool that reads that part.
+
+A handle is a `DocumentPartHandle`, one case per `DocumentPartKind`: `c`
+comment, `i` insertion, `d` deletion, `eq` equation, `im` image, `ch` chart.
+It is made only by counting, `DocumentPartHandle.first(kind)` then `.next`,
+so one numbered 0 or below can't be built. `DocumentPartHandle.parse` reads
+one back from text and returns null for anything that isn't a handle.
+`DocumentPartHandle.pattern` is its spelling as a regular expression, for a
+tool input schema's `pattern`.
+
+A handle means something only together with the exact bytes it was read
+from: it counts in this reader's reading order, so a different file, or the
+same file edited, can give `c1` to a different comment.
 
 ## One part, by its handle
 
@@ -77,6 +87,15 @@ twice. What each kind gives:
 
 Null too when the file lacks what the part is made from, such as an image
 whose relationship points at no part.
+
+A part is a `DocumentPart`, one case per kind, and each case takes only its
+own kind of handle, so a comment carrying `im1` doesn't compile. `toJson`
+and `DocumentPart.fromJson` carry one as JSON; the handle says which case
+it is. A read is strict: a field missing, extra or of the wrong type is
+checked_json's `JsonFieldException`, whose message never repeats what the
+sender wrote. A time is a `RecordedTime`: `RecordedTimeUtc` for an instant,
+or `RecordedTimeWithoutZone` for Word's `w:date`, a clock time in a zone it
+doesn't name.
 
 Left out entirely: hidden text, field instructions, a table of contents (it
 only repeats the headings), formatting, and the fallback copy Word stores of
@@ -105,7 +124,7 @@ are in [is_share_point_module](https://github.com/intersyntactic/share_point_mod
 ## Trying it on a file
 
 ```sh
-dart run is_documents_module:word_text report.docx
+dart run is_docx_module:word_text report.docx
 ```
 
 ## Tests
@@ -113,4 +132,5 @@ dart run is_documents_module:word_text report.docx
 `dart test` builds small `.docx` files in the test, one per trap, and reads
 documents written by pandoc and by macOS's `textutil` as referees. Those two
 are never runtime dependencies, and their tests skip where they are not
-installed.
+installed. `dependency_boundary_test.dart` fails if `lib` imports anything
+but pure `dart:` libraries, `archive`, `checked_json`, `path` and `xml`.

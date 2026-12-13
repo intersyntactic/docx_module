@@ -1,5 +1,5 @@
-import 'package:is_document_part_vocabulary/is_document_part_vocabulary.dart';
-
+import 'document_part.dart';
+import 'document_part_handle.dart';
 import 'has_text.dart';
 import 'word_numbering.dart';
 import 'word_package.dart';

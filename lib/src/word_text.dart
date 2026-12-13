@@ -1,6 +1,6 @@
-import 'package:is_document_part_vocabulary/is_document_part_vocabulary.dart';
 import 'package:xml/xml.dart';
 
+import 'document_part_handle.dart';
 import 'word_numbering.dart';
 import 'word_styles.dart';
 import 'word_xml.dart';

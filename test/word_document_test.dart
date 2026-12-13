@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
-import 'package:is_document_part_vocabulary/is_document_part_vocabulary.dart';
-import 'package:is_documents_module/is_documents_module.dart';
-import 'package:is_documents_module/src/word_text.dart' show WordNote, WordPart;
+import 'package:is_docx_module/is_docx_module.dart';
+import 'package:is_docx_module/src/word_text.dart' show WordNote, WordPart;
 import 'package:test/test.dart';
 
 const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -644,7 +643,7 @@ void main() {
     late Directory scratch;
     setUp(
       () async =>
-          scratch = await Directory.systemTemp.createTemp('is_documents'),
+          scratch = await Directory.systemTemp.createTemp('is_docx'),
     );
     tearDown(() => scratch.delete(recursive: true));
 
