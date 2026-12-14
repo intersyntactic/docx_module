@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:is_document_part_vocabulary/is_document_part_vocabulary.dart';
-import 'package:is_documents_module/is_documents_module.dart';
+import 'package:is_docx_module/is_docx_module.dart';
 import 'package:test/test.dart';
 
 import 'word_document_test.dart' show docx, p, r;

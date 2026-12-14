@@ -1,5 +1,5 @@
-/// Documents as types: what a document holds, and readers that turn a
-/// file's bytes into one.
+/// Word documents (`.docx`) read as text, and each part the text leaves a
+/// hole for, by its handle, such as `c1`.
 ///
 /// Reading a file is an effect, decided by the airlock and carried out by
 /// the file driver, which hands back bytes. Turning those bytes into a
@@ -7,6 +7,10 @@
 /// process and runs on every Flutter target.
 library;
 
+export 'src/document_part.dart';
+export 'src/document_part_handle.dart';
 export 'src/has_text.dart';
+export 'src/image_media_type.dart';
+export 'src/recorded_time.dart';
 export 'src/text_window.dart';
 export 'src/word_document.dart';
