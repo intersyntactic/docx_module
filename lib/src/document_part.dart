@@ -20,7 +20,7 @@ sealed class DocumentPart {
     (r) => switch (r.parsed(
       'handle',
       DocumentPartHandle.parse,
-      'a document part handle',
+      const WantedPhrase('a document part handle'),
     )) {
       final CommentHandle handle => CommentPart._read(handle, r),
       final InsertionHandle handle => InsertionPart._read(handle, r),
@@ -70,7 +70,7 @@ final class CommentPart extends DocumentPart {
             ImageHandle() ||
             ChartHandle() => null,
           },
-          'a comment handle',
+          const WantedPhrase('a comment handle'),
         ),
         resolved: r.boolean('resolved'),
       );
@@ -226,8 +226,12 @@ final class EmbeddedImagePart extends ImagePart {
   factory EmbeddedImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
       EmbeddedImagePart(
         handle: handle,
-        mediaType: r.parsed('mediaType', ImageMediaType.parse, 'a media type'),
-        bytes: r.parsed('bytes', base64Decode, 'base64'),
+        mediaType: r.parsed(
+          'mediaType',
+          ImageMediaType.parse,
+          const WantedPhrase('a media type'),
+        ),
+        bytes: r.parsed('bytes', base64Decode, const WantedPhrase('base64')),
         altText: r.stringOrNull('altText'),
         title: r.stringOrNull('title'),
       );
@@ -260,7 +264,7 @@ final class LinkedImagePart extends ImagePart {
   factory LinkedImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
       LinkedImagePart(
         handle: handle,
-        target: r.parsed('target', Uri.tryParse, 'a URI'),
+        target: r.parsed('target', Uri.tryParse, const WantedPhrase('a URI')),
         altText: r.stringOrNull('altText'),
         title: r.stringOrNull('title'),
       );
@@ -321,5 +325,8 @@ JsonObject _trackedChangeJson(
   'text': text,
 });
 
-RecordedTime? _dateOrNull(RecordingJsonReader r) =>
-    r.parsedOrNull('date', RecordedTime.parse, 'an ISO 8601 time');
+RecordedTime? _dateOrNull(RecordingJsonReader r) => r.parsedOrNull(
+  'date',
+  RecordedTime.parse,
+  const WantedPhrase('an ISO 8601 time'),
+);
