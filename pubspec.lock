@@ -53,10 +53,10 @@ packages:
     dependency: "direct main"
     description:
       name: checked_json
-      sha256: "67e14860731496f3498099b7b54789dd80959a917d85cb8dbd0f00b8d90a02d2"
+      sha256: "6c4baf8e3d4bf3848e4ab2940ea9ba1d26f070b895a25b044b04503a7903cf3c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.0"
+    version: "0.7.4"
   cli_config:
     dependency: transitive
     description:
