@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:checked_json/checked_json.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
@@ -218,20 +219,38 @@ XmlDocument? _xml(Archive archive, String name) {
   final content = _content(archive, name);
   if (content == null) return null;
   try {
-    return XmlDocument.parse(_decode(content));
+    return XmlDocument.parse(
+      _decode(content),
+      entityMapping: const _InterchangeEntityMapping(),
+    );
   } on XmlException catch (e) {
     throw FormatException('$name: ${e.message}');
   }
 }
 
 /// [content] as UTF-8 text, without the byte order mark Word may start it
-/// with.
+/// with, and with each noncharacter (which XML allows and JSON refuses)
+/// replaced by U+FFFD, so every part read from it can be encoded.
 String _decode(Uint8List content) {
   final text = utf8.decode(content, allowMalformed: true);
   const byteOrderMark = 0xfeff;
-  return text.isNotEmpty && text.codeUnitAt(0) == byteOrderMark
-      ? text.substring(1)
-      : text;
+  return replaceNonInterchangeCharacters(
+    text.isNotEmpty && text.codeUnitAt(0) == byteOrderMark
+        ? text.substring(1)
+        : text,
+  );
+}
+
+/// XML's entities, with a character reference to a noncharacter
+/// (`&#xFDD0;`) replaced by U+FFFD as [_decode] replaces one written out.
+final class _InterchangeEntityMapping extends XmlDefaultEntityMapping {
+  const _InterchangeEntityMapping() : super.xml();
+
+  @override
+  String? decodeEntity(String input) => switch (super.decodeEntity(input)) {
+    final decoded? => replaceNonInterchangeCharacters(decoded),
+    null => null,
+  };
 }
 
 /// The part [name] unzipped, or null when the package has no such part.

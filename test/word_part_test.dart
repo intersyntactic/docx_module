@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:checked_json/checked_json.dart';
 import 'package:is_docx_module/is_docx_module.dart';
 import 'package:test/test.dart';
 
@@ -383,4 +384,29 @@ void main() {
       }
     });
   }
+
+  test('a noncharacter, written out or referenced, reads as U+FFFD', () {
+    final document = WordDocument.read(
+      docx(
+        p(
+          '${r('Body\uFDD0 &#xFDD0;')}<w:r><w:commentReference w:id="0"/></w:r>',
+        ),
+        comments:
+            '<w:comments xmlns:w="$_w">'
+            '<w:comment w:id="0" w:author="A\uFDD0">'
+            '<w:p>${r('x\uFDD0y&#xFDEF;z&#x1FFFE;')}</w:p></w:comment>'
+            '</w:comments>',
+      ),
+    );
+    final c1 = document.part(_h('c1'))! as CommentPart;
+    expect(c1.text, 'x\uFFFDy\uFFFDz\uFFFD');
+    expect(c1.author, 'A\uFFFD');
+    expect(
+      DocumentPart.fromJson(JsonObject.decode(jsonEncode(c1.toJson())))
+          .toJson(),
+      c1.toJson(),
+    );
+    expect(document.text, contains('Body\uFFFD \uFFFD'));
+    expect(isInterchangeText(document.text), isTrue);
+  });
 }

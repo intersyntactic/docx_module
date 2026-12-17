@@ -2,17 +2,17 @@
 
 ## 0.2.0
 
-Breaking: depends on `checked_json` ^0.7.0, whose `JsonObject` is in this
+Breaking: depends on `checked_json` ^0.7.4, whose `JsonObject` is in this
 package's API (`DocumentPart.toJson`, `DocumentPart.fromJson`).
 
 - `toJson` writes its keys sorted, so encoded text changes order.
 - `fromJson` refuses what checked_json 0.7.0 refuses: a string holding a
   lone surrogate or a noncharacter, a whole number from 2^53 to 1e21, and
   more than a million values.
-- `toJson` now throws a `JsonFieldException` for a part whose text holds a
-  noncharacter (U+FDD0 to U+FDEF, or the last two code points of a plane).
-  XML 1.0 allows those, so a .docx can carry one in a comment or tracked
-  change. Reading the document is unchanged.
+- A noncharacter in a .docx (U+FDD0 to U+FDEF, or the last two code points
+  of a plane), which XML 1.0 allows and checked_json refuses, reads as
+  U+FFFD, written out or as a character reference (`&#xFDD0;`). So every
+  part read from a document can be encoded, and so can its text.
 
 ## 0.1.0
 
