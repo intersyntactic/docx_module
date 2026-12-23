@@ -12,4 +12,5 @@ workspace:
   - packages/module
   - packages/reader
   - packages/tools
+  - packages/writer
 
