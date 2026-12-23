@@ -80,7 +80,7 @@ void main() {
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
   });
 
-  test('the writer version is the package version', () {
+  test('docxModuleVersion is the package version', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('\nversion: $docxModuleVersion\n'));
   });

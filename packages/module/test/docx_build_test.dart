@@ -55,6 +55,19 @@ void main() {
       expect(writeDocx(PlainDocument.parse(paragraphs)), isNull);
     });
 
+    test('takes time linear in a line that could pass for a link, a '
+        'table cell or an image', () {
+      for (final line in [
+        'x${'[' * 1000000}',
+        '![x' * 300000,
+        '| x${'[' * 1000000} | y |',
+      ]) {
+        final clock = Stopwatch()..start();
+        buildDocxFromMarkdown(line);
+        expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+      }
+    });
+
     test('never throws on what the Markdown holds', () {
       for (final markdown in [
         '\uD800',
@@ -92,9 +105,13 @@ void main() {
       final name = RegExp(
         r'^[a-z][a-z0-9_]{0,63}(\.[a-z][a-z0-9_]{0,63}){0,3}$',
       );
-      expect(markdownToDocxProgram, matches(name));
-      expect(docxToTextProgram, matches(name));
-      expect(markdownToDocxProgram, isNot(docxToTextProgram));
+      for (final program in DocxProgram.values) {
+        expect(program.releaseName, matches(name));
+      }
+      expect(
+        DocxProgram.values.map((p) => p.releaseName).toSet(),
+        hasLength(DocxProgram.values.length),
+      );
     });
 
     test('give the media type the writer makes', () {

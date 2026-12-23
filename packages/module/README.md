@@ -140,10 +140,20 @@ quote: `\[comment c1 by X]`, `\# Heading`, `1\. Item`.
 ## Writing one
 
 ```dart
-final document = PlainDocument.parse(markdown); // throws MarkdownRefused
-final bytes = writeDocx(document);
-assert(WordDocument.read(bytes).text == document.render());
+switch (buildDocxFromMarkdown(markdown)) {
+  case DocxBuilt(:final bytes):
+    send(bytes);
+  case DocxBuildRefused(:final reason, :final line):
+    tellTheModel(reason.name, line);
+}
 ```
+
+`buildDocxFromMarkdown` never throws on what the Markdown holds and takes
+time linear in it, so a program that holds secrets can call it on what a
+stranger steered. It refuses Markdown past `PlainDocument.maxMarkdownChars`
+(`tooLarge`), a `.docx` that would pass 16 MiB (`documentTooLarge`), and
+anything `PlainDocument.parse` refuses. Underneath,
+`WordDocument.read(writeDocx(document)!).text == document.render()`.
 
 `PlainDocument.parse` reads the light Markdown the reader writes, and
 nothing else: headings `#` to `######`, one-line paragraphs, ordered and
@@ -160,7 +170,9 @@ one of its own markers. Text is escaped as the reader escapes it, so
 
 `writeDocx` writes six stored parts in a fixed order, in a zip it builds
 itself, dated 1 January 1980 with no extra fields, so the same document and
-`docxWriterVersion` always give the same bytes, on any machine.
+`docxModuleVersion` always give the same bytes, on any machine.
+`DocxProgram` names the writer and the reader as a release names a program,
+beside `docxModuleVersion` and `docxMediaType`.
 
 ## The docx reader's wire
 

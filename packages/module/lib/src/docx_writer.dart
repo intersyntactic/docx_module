@@ -38,6 +38,8 @@ Uint8List? writeDocx(PlainDocument document) {
       case Table(:final rows, :final width):
         _table(body, rows, width);
     }
+    // Each UTF-16 code unit is at least one byte of UTF-8.
+    if (body.length > maxWrittenBytes) return null;
   }
   final parts = <(String, String)>[
     ('[Content_Types].xml', _contentTypes),

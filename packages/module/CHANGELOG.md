@@ -15,11 +15,17 @@ Breaking:
   one-character paragraphs is over 16 MiB of XML. The new
   `MarkdownRefusalReason.documentTooLarge` says so.
 - `docxModuleVersion` (the package version, tested against the pubspec)
-  replaces `docxWriterVersion`. `markdownToDocxProgram`
-  (`is_docx_module.markdown_to_docx`), `docxToTextProgram`
-  (`is_docx_module.docx_to_text`) and `docxMediaType` name the writer, the
-  reader and what they make and read, as plain strings, so this package
-  depends on no vocabulary.
+  replaces `docxWriterVersion`. `DocxProgram.markdownToDocx`
+  (`is_docx_module.markdown_to_docx`) and `DocxProgram.docxToText`
+  (`is_docx_module.docx_to_text`), by their `releaseName`, and
+  `docxMediaType` name the writer, the reader and what they make and read,
+  as plain strings at the edge, so this package depends on no vocabulary.
+- Every `DocxReadAnswer` names the `docxModuleVersion` that cut it, as
+  `reader` on the wire beside `window` or `refused`, required when read
+  back; `cutByThisRelease` says whether it is the caller's own. A reader
+  built on another release can't pass its answers off as this one's.
+- `PlainDocument.parse` takes time linear in a line that could pass for a
+  link or an image; a megabyte line of `[` took over a minute before.
 
 ## 0.4.0
 

@@ -4,7 +4,7 @@ description: >-
   that reads one .docx the web request driver hands it and answers with one
   window of its text, or a refusal reason. It has no network and no
   credentials.
-version: 0.1.1
+version: 0.2.0
 repository: https://github.com/intersyntactic/docx_module
 publish_to: none
 resolution: workspace

@@ -11,7 +11,7 @@ sealed class DocxBuild {
 
 /// The `.docx` built, at most [maxWrittenBytes].
 final class DocxBuilt extends DocxBuild {
-  const DocxBuilt(this.bytes);
+  const DocxBuilt._(this.bytes);
 
   final Uint8List bytes;
 }
@@ -20,7 +20,7 @@ final class DocxBuilt extends DocxBuild {
 /// the whole text). Neither holds text the Markdown's author wrote, so
 /// both may go back to the model that wrote it.
 final class DocxBuildRefused extends DocxBuild {
-  const DocxBuildRefused(this.reason, this.line);
+  const DocxBuildRefused._(this.reason, this.line);
 
   final MarkdownRefusalReason reason;
   final int line;
@@ -31,17 +31,18 @@ final class DocxBuildRefused extends DocxBuild {
 /// [PlainDocument.maxMarkdownChars], with
 /// [MarkdownRefusalReason.documentTooLarge] when the file would be past
 /// [maxWrittenBytes], and otherwise as [PlainDocument.parse] refuses it.
-/// It never throws on what [markdown] holds, so a program that sends what
-/// a stranger steered can call it with nothing around it.
+/// It never throws on what [markdown] holds, and its time is linear in its
+/// length, so a program that sends what a stranger steered can call it
+/// with nothing around it.
 DocxBuild buildDocxFromMarkdown(String markdown) {
   final PlainDocument document;
   try {
     document = PlainDocument.parse(markdown);
   } on MarkdownRefused catch (refused) {
-    return DocxBuildRefused(refused.reason, refused.line);
+    return DocxBuildRefused._(refused.reason, refused.line);
   }
   return switch (writeDocx(document)) {
-    final bytes? => DocxBuilt(bytes),
-    null => const DocxBuildRefused(MarkdownRefusalReason.documentTooLarge, 0),
+    final bytes? => DocxBuilt._(bytes),
+    null => const DocxBuildRefused._(MarkdownRefusalReason.documentTooLarge, 0),
   };
 }

@@ -1,6 +1,7 @@
 import 'package:checked_json/checked_json.dart';
 
 import 'docx_refusal.dart';
+import 'program_releases.dart';
 import 'text_window.dart';
 
 /// The most characters one window may ask for. The reader refuses more with
@@ -61,26 +62,40 @@ final class DocxReadRequest {
       JsonObject.of({'length': length, 'offset': offset, 'maxChars': maxChars});
 }
 
-/// What the docx reader answers: one line of JSON, then it closes.
+/// What the docx reader answers: one line of JSON, then it closes. Every
+/// answer names, as [reader], the [docxModuleVersion] that cut it, so a
+/// caller linking another release can refuse it.
 sealed class DocxReadAnswer {
-  const DocxReadAnswer();
+  const DocxReadAnswer(this.reader);
 
-  /// [json] as an answer, or a [FormatException]. The driver checks a
-  /// window against its request besides: see [DocxWindowAnswer.answers].
-  factory DocxReadAnswer.fromJson(JsonObject json) => json.strictly(
-    (r) => r.has('window')
-        ? r.decoded('window', DocxWindowAnswer._fromJson)
-        : DocxRefusalAnswer(
+  /// [json] as an answer, or a [FormatException]: a `reader` missing among
+  /// the rest. The driver checks a window against its request besides: see
+  /// [DocxWindowAnswer.answers].
+  factory DocxReadAnswer.fromJson(JsonObject json) => json.strictly((r) {
+    final reader = r.string(_readerKey);
+    return r.has('window')
+        ? r.decoded('window', (w) => DocxWindowAnswer._fromJson(w, reader))
+        : DocxRefusalAnswer._(
             r.parsed(
               'refused',
               DocxRefusalReason.parse,
               const WantedPhrase('a refusal reason'),
             ),
-          ),
-  );
+            reader,
+          );
+  });
+
+  /// The [docxModuleVersion] of the reader that answered: this package's,
+  /// for an answer made here, and whatever the wire said for one read back.
+  final String reader;
+
+  /// Whether the answer was cut by the release this program links.
+  bool get cutByThisRelease => reader == docxModuleVersion;
 
   JsonObject toJson();
 }
+
+const _readerKey = 'reader';
 
 /// The text from [start] up to [end] of [total] characters.
 final class DocxWindowAnswer extends DocxReadAnswer {
@@ -89,7 +104,15 @@ final class DocxWindowAnswer extends DocxReadAnswer {
     required this.start,
     required this.end,
     required this.total,
-  });
+  }) : super(docxModuleVersion);
+
+  const DocxWindowAnswer._read({
+    required this.text,
+    required this.start,
+    required this.end,
+    required this.total,
+    required String reader,
+  }) : super(reader);
 
   /// [window] as an answer.
   DocxWindowAnswer.of(TextWindow window)
@@ -120,27 +143,33 @@ final class DocxWindowAnswer extends DocxReadAnswer {
         end <= total;
   }
 
-  static DocxWindowAnswer _fromJson(JsonObject json) => json.strictly(
-    (r) => DocxWindowAnswer(
-      text: r.string('text'),
-      start: r.integer('start'),
-      end: r.integer('end'),
-      total: r.integer('total'),
-    ),
-  );
+  static DocxWindowAnswer _fromJson(JsonObject json, String reader) =>
+      json.strictly(
+        (r) => DocxWindowAnswer._read(
+          text: r.string('text'),
+          start: r.integer('start'),
+          end: r.integer('end'),
+          total: r.integer('total'),
+          reader: reader,
+        ),
+      );
 
   @override
   JsonObject toJson() => JsonObject.of({
     'window': {'text': text, 'start': start, 'end': end, 'total': total},
+    _readerKey: reader,
   });
 }
 
 /// The reader would not read the file, or the request, for [reason].
 final class DocxRefusalAnswer extends DocxReadAnswer {
-  const DocxRefusalAnswer(this.reason);
+  const DocxRefusalAnswer(this.reason) : super(docxModuleVersion);
+
+  const DocxRefusalAnswer._(this.reason, super.reader);
 
   final DocxRefusalReason reason;
 
   @override
-  JsonObject toJson() => JsonObject.of({'refused': reason.name});
+  JsonObject toJson() =>
+      JsonObject.of({'refused': reason.name, _readerKey: reader});
 }
