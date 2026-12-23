@@ -49,6 +49,41 @@ void main() {
       expect(answer.cutByThisRelease, isFalse);
     });
 
+    test("from another release doesn't answer a request", () {
+      final answer = DocxReadAnswer.fromJson(
+        JsonObject.decode(
+          '{"window": {"text": "a", "start": 0, "end": 1, "total": 1}, '
+          '"reader": "0.6.0"}',
+        ),
+      );
+      final request = DocxReadRequest.of(length: 1, offset: 0, maxChars: 1)!;
+      expect(
+        (answer as DocxWindowAnswer).answers(request),
+        isFalse,
+      ); // cast-ok: a window was sent
+      expect(
+        const DocxWindowAnswer(
+          text: 'a',
+          start: 0,
+          end: 1,
+          total: 1,
+        ).answers(request),
+        isTrue,
+      );
+    });
+
+    test('whose reader is not a version is refused', () {
+      for (final reader in ['', 'x', '0.5', '00.5.0', '0.5.0-beta', ' 0.5.0']) {
+        expect(
+          () => DocxReadAnswer.fromJson(
+            JsonObject.decode('{"refused": "timedOut", "reader": "$reader"}'),
+          ),
+          throwsFormatException,
+          reason: reader,
+        );
+      }
+    });
+
     test('that names no reader is refused, as an older reader writes it', () {
       for (final line in [
         '{"window": {"text": "a", "start": 0, "end": 1, "total": 1}}',

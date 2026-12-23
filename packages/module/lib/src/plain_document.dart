@@ -219,8 +219,7 @@ final _rule = RegExp(r'^(=+|-{3,}|\*{3,}|_{3,})\s*$');
 final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F\u0085\u2028\u2029]');
 
 /// Bold, code, or a link or an image: a `[` whose `](` follows with no
-/// bracket between, which matches the same lines as allowing a `[` between
-/// and takes time linear in the line, not quadratic.
+/// bracket between, so the scan from each `[` stops at the next bracket.
 final _formatting = RegExp(r'\*\*|__|`|!?\[[^\[\]]*\]\(');
 final _separatorCell = RegExp(r'^:?-+:?$');
 

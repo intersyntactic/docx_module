@@ -68,11 +68,17 @@ final class DocxReadRequest {
 sealed class DocxReadAnswer {
   const DocxReadAnswer(this.reader);
 
-  /// [json] as an answer, or a [FormatException]: a `reader` missing among
-  /// the rest. The driver checks a window against its request besides: see
-  /// [DocxWindowAnswer.answers].
+  /// [json] as an answer, or a [FormatException]: among the rest, a
+  /// `reader` missing or not a version. A refusal from another release is
+  /// still read, so its caller can say which release refused; check
+  /// [cutByThisRelease] before trusting it. A window is checked against its
+  /// request, and its release, by [DocxWindowAnswer.answers].
   factory DocxReadAnswer.fromJson(JsonObject json) => json.strictly((r) {
-    final reader = r.string(_readerKey);
+    final reader = r.parsed(
+      _readerKey,
+      (raw) => _version.hasMatch(raw) ? raw : null,
+      const WantedPhrase('a version, major.minor.patch'),
+    );
     return r.has('window')
         ? r.decoded('window', (w) => DocxWindowAnswer._fromJson(w, reader))
         : DocxRefusalAnswer._(
@@ -96,6 +102,9 @@ sealed class DocxReadAnswer {
 }
 
 const _readerKey = 'reader';
+
+/// A release's version: `major.minor.patch`, with no leading zeros.
+final _version = RegExp(r'^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$');
 
 /// The text from [start] up to [end] of [total] characters.
 final class DocxWindowAnswer extends DocxReadAnswer {
@@ -128,8 +137,8 @@ final class DocxWindowAnswer extends DocxReadAnswer {
   final int end;
   final int total;
 
-  /// Whether this is a window [request] could have been answered with:
-  /// starting at its offset (or at [total], when the offset is past it), or
+  /// Whether this is a window [request] could have been answered with: cut
+  /// by this release ([cutByThisRelease]), starting at its offset (or at [total], when the offset is past it), or
   /// one after it, which the reader gives when the offset parts an escape
   /// from what it escapes (this check can't tell that case from another),
   /// ending where its text ends, no longer than it asked for, and inside
@@ -137,7 +146,8 @@ final class DocxWindowAnswer extends DocxReadAnswer {
   bool answers(DocxReadRequest request) {
     final characters = text.runes.length;
     final asked = request.offset < total ? request.offset : total;
-    return (start == asked || start == asked + 1) &&
+    return cutByThisRelease &&
+        (start == asked || start == asked + 1) &&
         end == start + characters &&
         characters <= request.maxChars &&
         end <= total;

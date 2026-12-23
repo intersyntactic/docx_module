@@ -4,10 +4,10 @@
 /// a vocabulary that names releases parses them once.
 library;
 
-/// The version every [DocxProgram] is released at: the package's own. What
-/// a program gives back is this package's code alone: the docx reader
-/// program, `is_docx_reader`, adds only its socket's framing and a time
-/// limit around [DocxProgram.docxToText].
+/// The version every [DocxProgram] is released at: the package's own. A
+/// window [DocxProgram.docxToText] gives is this package's code alone; the
+/// docx reader program, `is_docx_reader`, adds around it how a request is
+/// read and limited, its time limit, and which refusal a failure is.
 const docxModuleVersion = '0.5.0';
 
 /// The programs this package's code is.

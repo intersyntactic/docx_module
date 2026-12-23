@@ -60,11 +60,12 @@ void main() {
       for (final line in [
         'x${'[' * 1000000}',
         '![x' * 300000,
-        '| x${'[' * 1000000} | y |',
+        '| a | b |\n| --- | --- |\n| x${'[' * 1000000} | y |',
       ]) {
         final clock = Stopwatch()..start();
-        buildDocxFromMarkdown(line);
+        final build = buildDocxFromMarkdown(line);
         expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+        expect(build, isA<DocxBuilt>(), reason: 'the whole line was read');
       }
     });
 
