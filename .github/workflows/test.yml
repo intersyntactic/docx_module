@@ -31,3 +31,5 @@ jobs:
         working-directory: packages/tools
       - run: dart pub publish --dry-run
         working-directory: packages/module
+      - run: dart pub publish --dry-run
+        working-directory: packages/tools
