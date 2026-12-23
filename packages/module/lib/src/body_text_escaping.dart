@@ -20,10 +20,22 @@ const markerWords = [
   'Also in this document:',
 ];
 
-/// One piece of a paragraph or of a marker's text: the document's own
-/// words, which are escaped, or one of the reader's markers, written as it
-/// is.
-typedef TextPiece = ({String text, bool isMarker});
+/// One piece of a paragraph or of a marker's text.
+sealed class TextPiece {
+  const TextPiece(this.text);
+
+  final String text;
+}
+
+/// The document's own words, which are escaped.
+final class DocumentText extends TextPiece {
+  const DocumentText(super.text);
+}
+
+/// One of the reader's markers, written as it is.
+final class ReaderMarker extends TextPiece {
+  const ReaderMarker(super.text);
+}
 
 /// Whether [unit] is an ASCII punctuation character, which a backslash
 /// escapes.
@@ -45,34 +57,29 @@ bool _trimmed(int unit) => String.fromCharCode(unit).trim().isEmpty;
 bool _startsMarker(String text, int at) =>
     markerWords.any((word) => text.startsWith(word, at + 1));
 
-/// The start of a line that `PlainDocument.parse` or a model reading
-/// Markdown takes as structure: a heading, a list item, a table row, a
-/// rule, a quote, HTML or a code fence. Its first character is escaped.
-final _structureAtLineStart = RegExp(
-  r'#+(?=[ \t\r\n]|$)|[-*+](?=[ \t])|[|><]|```|~~~|'
-  r'(?:=+|-{3,}|\*{3,}|_{3,})[ \t]*(?=[\r\n]|$)',
-);
+/// Each character that can open a Markdown block (a heading, list item,
+/// table row or delimiter row, rule, setext underline, quote, HTML or code
+/// fence) when it is first on a line. It is escaped there whatever follows
+/// it, rather than only where some grammar would take it as structure.
+const _opensBlock = '#-*+|><=_~:`';
 
 /// An ordered list item's number; the `.` or `)` after it is escaped, since
 /// a backslash before a digit escapes nothing.
-final _numberAtLineStart = RegExp(r'[0-9]{1,9}(?=[.)][ \t])');
+final _numberAtLineStart = RegExp(r'[0-9]{1,9}(?=[.)])');
 
 /// [text], one block's words, escaped so that `PlainDocument.parse` reads it
 /// back as the same words and nothing in it reads as structure or a marker.
 /// With [atLineStart] false, [text] starts mid-line.
 String escapedBodyText(String text, {bool atLineStart = true}) => escapedPieces(
-  [(text: text, isMarker: false)],
+  [DocumentText(text)],
   inMarker: false,
   atLineStart: atLineStart,
 );
 
 /// [text] as it sits inside one of the reader's markers, which ends at its
 /// first unescaped `]`.
-String escapedMarkerText(String text) => escapedPieces(
-  [(text: text, isMarker: false)],
-  inMarker: true,
-  atLineStart: false,
-);
+String escapedMarkerText(String text) =>
+    escapedPieces([DocumentText(text)], inMarker: true, atLineStart: false);
 
 /// [pieces] joined, with the document's words escaped in one pass over the
 /// whole, so a marker word or a line's structure spelled across pieces, or
@@ -81,10 +88,10 @@ String escapedMarkerText(String text) => escapedPieces(
 /// - a `\` before ASCII punctuation, a marker's own `[` included, as `\\`;
 ///   with [inMarker], every `\`, and every `]` as `\]`;
 /// - a `[` before a [markerWords] entry as `\[`;
-/// - the first character of a line that would read as structure, past any
-///   characters `String.trim` takes away, with a `\` before it, or after
-///   an ordered item's number. [atLineStart] says whether the first piece
-///   starts a line.
+/// - the first character of a line, past any characters `String.trim`
+///   takes away, when it can open a Markdown block, with a `\` before it;
+///   or the `.` or `)` after a number that starts a line. [atLineStart]
+///   says whether the first piece starts a line.
 String escapedPieces(
   List<TextPiece> pieces, {
   required bool inMarker,
@@ -93,7 +100,7 @@ String escapedPieces(
   final text = pieces.map((piece) => piece.text).join();
   final isMarker = [
     for (final piece in pieces)
-      for (var i = 0; i < piece.text.length; i++) piece.isMarker,
+      for (var i = 0; i < piece.text.length; i++) piece is ReaderMarker,
   ];
   final out = StringBuffer();
   var lineStart = atLineStart;
@@ -123,7 +130,7 @@ String escapedPieces(
         i = number.end;
         continue;
       }
-      if (_structureAtLineStart.matchAsPrefix(text, i) != null) {
+      if (_opensBlock.contains(String.fromCharCode(unit))) {
         out
           ..write(r'\')
           ..writeCharCode(unit);
@@ -185,9 +192,11 @@ String escapedBars(String escaped) {
   return out.toString();
 }
 
-/// Whether [text] has an odd number of backslashes just before [at], so
-/// that a cut at [at] would part an escape from what it escapes.
+/// Whether a cut at [at] in [text], escaped text as characters, would part
+/// an escape from what it escapes: punctuation at [at], after an odd
+/// number of backslashes. A backslash before anything else is itself.
 bool splitsEscape(List<int> text, int at) {
+  if (at >= text.length || !isAsciiPunctuation(text[at])) return false;
   var backslashes = 0;
   while (at - backslashes > 0 && text[at - backslashes - 1] == _backslash) {
     backslashes++;

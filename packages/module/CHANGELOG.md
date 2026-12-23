@@ -12,17 +12,21 @@ a heading, list item or table row of its own. Breaking:
   `#`, `\\` one backslash.
 - `WordDocument.read` writes the document's own text escaped by the same
   rule: a `\` before punctuation as `\\`, a `[` that starts a marker as
-  `\[`, and the first character of a line that would read as structure
-  (`# `, `- `, `* `, `+ `, `1. `, `1) `, `|`, `>`, `<`, a rule or a fence)
-  with a `\` before it, or after the number. A paragraph's runs and the
-  reader's markers between them are escaped in one pass, so nothing spelled
-  across runs or around a marker gets past, and a backslash just before a
-  marker is doubled. A line starts after `\n`, `\r`, U+2028 or U+2029, past
-  anything `String.trim` takes away; a tab after `#` or a list marker
-  counts as a space. Inside a marker, `[` before a marker word is escaped
-  too, and a list item's number text, which the file spells, is escaped as
-  the start of its line. `render` writes the same, so
-  `WordDocument.read(writeDocx(d)).text == d.render()` still holds.
+  `\[`, and the first character of a line when it can open a Markdown
+  block (one of `` #-*+|><=_~:` ``), whatever follows it, with a `\`
+  before it; or the `.` or `)` after a number that starts a line. So
+  `#hashtag` reads as `\#hashtag`. A paragraph's runs and the reader's
+  markers between them are escaped in one pass, so nothing spelled across
+  runs or around a marker gets past, and a backslash just before a marker
+  is doubled. A line starts after `\n`, `\r`, U+2028 or U+2029, past
+  anything `String.trim` takes away. Inside a marker, `[` before a marker
+  word is escaped too. A list item's number text, which the file spells,
+  is escaped as the start of its line unless it starts with a digit.
+  `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
+  d.render()` still holds.
+- A comment part's `text` is read as the body is, markers and escaping
+  included; its `anchoredText`, and a tracked change's `text`, are as the
+  document holds them, with neither.
 - In a table row, `\` before any punctuation is read as a pair before the
   row is cut into cells, so `\\|` is a backslash and then a new cell.
 - `TextWindow.of` never starts a window between an escaping backslash and

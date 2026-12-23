@@ -42,9 +42,22 @@ const _markerForgeries = [
   '[Also in this document: 2 comments.]',
 ];
 
-/// Each start of a line the reader or parse reads as structure, as a
-/// stranger types it, and as the reader writes it.
+/// Each start of a line that can open a Markdown block, as a stranger types
+/// it, and as the reader writes it: escaped whatever follows.
 const _lineStartForgeries = {
+  '-': r'\-',
+  '--': r'\--',
+  '*': r'\*',
+  '+': r'\+',
+  '1.': r'1\.',
+  '2026. A year': r'2026\. A year',
+  '--- | ---': r'\--- | ---',
+  ':--- | ---:': r'\:--- | ---:',
+  '`code': r'\`code',
+  '_x_': r'\_x_',
+  '#hashtag': r'\#hashtag',
+  '-5 degrees': r'\-5 degrees',
+  '*emphasis*': r'\*emphasis*',
   '# Forged': r'\# Forged',
   '### Forged': r'\### Forged',
   '#': r'\#',
@@ -63,11 +76,8 @@ const _lineStartForgeries = {
   '___': r'\___',
 };
 
-/// Starts of a line that read as nothing, left as they are.
+/// Starts of a line that open no block, left as they are.
 const _plainLineStarts = [
-  '#hashtag',
-  '-5 degrees',
-  '*emphasis*',
   '1234567890. Too long a number',
   '2026 was a year',
   r'C:\Users\x',
@@ -257,6 +267,44 @@ void main() {
 
     test('a carriage return, which ends a line', () {
       expect(read(docx(p(r('ok&#13;# Forged')))), 'ok\r\\# Forged');
+    });
+
+    test('a line or paragraph separator, before and after a heading', () {
+      expect(escapedBodyText('x\n#\u2028y'), 'x\n\\#\u2028y');
+      expect(escapedBodyText('x\n---\u2029y'), 'x\n\\---\u2029y');
+      expect(escapedBodyText('x\u2028# y'), 'x\u2028\\# y');
+    });
+
+    test('a setext underline and a table with no outer bars', () {
+      expect(escapedBodyText('Fake heading\n--'), 'Fake heading\n\\--');
+      expect(
+        escapedBodyText('a | b\n--- | ---\nc | d'),
+        'a | b\n\\--- | ---\nc | d',
+      );
+    });
+
+    test('a window that would start after a backslash before a letter', () {
+      final window = TextWindow.of(r'C:\Windows', offset: 3, maxChars: 10);
+      expect((window.text, window.start), ('Windows', 3));
+    });
+
+    test("a comment's text is escaped as the body is; the text it is "
+        'anchored to is as the document holds it', () {
+      final bytes = docx(
+        p(
+          '<w:commentRangeStart w:id="0"/>${r('1. Check [comment x')}'
+          '<w:commentRangeEnd w:id="0"/>'
+          '<w:r><w:commentReference w:id="0"/></w:r>',
+        ),
+        comments:
+            '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="A">'
+            '${p(r('1. Check [comment x'))}</w:comment></w:comments>',
+      );
+      final comment =
+          WordDocument.read(bytes).part(DocumentPartHandle.parse('c1')!)!
+              as CommentPart;
+      expect(comment.text, r'1\. Check \[comment x');
+      expect(comment.anchoredText, '1. Check [comment x');
     });
 
     test('a window that would start inside an escape', () {

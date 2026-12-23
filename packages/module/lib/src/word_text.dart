@@ -25,6 +25,7 @@ final class _Field {
 
 final _tableOfContents = RegExp(r'^\s*TOC\b');
 final _whitespaceRun = RegExp(r'\s+');
+final _digit = RegExp('[0-9]');
 
 /// [text] as it sits inside a marker: on one line, and escaped.
 String _inMarker(String text) =>
@@ -46,10 +47,10 @@ final class _Words {
   bool get isEmpty => _pieces.every((piece) => piece.text.isEmpty);
 
   /// Some of the document's own text.
-  void text(String text) => _pieces.add((text: text, isMarker: false));
+  void text(String text) => _pieces.add(DocumentText(text));
 
   /// One of the reader's markers.
-  void marker(String marker) => _pieces.add((text: marker, isMarker: true));
+  void marker(String marker) => _pieces.add(ReaderMarker(marker));
 
   @override
   String toString() =>
@@ -299,12 +300,15 @@ final class WordText {
       _inline(child, words, inside);
     }
     final text = words.toString().trim();
-    // The label is the document's own text: after a heading's `#`, or
-    // first on a list item's line.
-    String numbered({required bool atLineStart}) =>
-        label == null || label.isEmpty
-        ? ''
-        : '${escapedBodyText(label, atLineStart: atLineStart)} ';
+    // A number's text is the document's own: after a heading's `#`, or
+    // first on a list item's line, where a leading number is the list's
+    // structure and anything else is escaped as a line start.
+    String numbered({required bool atLineStart}) => switch (label) {
+      null => '',
+      Bullet() => '- ',
+      Numbered(:final text) =>
+        '${escapedBodyText(text, atLineStart: atLineStart && !text.startsWith(_digit))} ',
+    };
     return [
       if (text.isNotEmpty)
         if (outline != null && outline < 9)
@@ -314,7 +318,7 @@ final class WordText {
                 '${numbered(atLineStart: false)}$text',
             listItem: false,
           )
-        else if (label != null && label.isNotEmpty)
+        else if (label != null)
           (
             text: '${'  ' * level}${numbered(atLineStart: true)}$text',
             listItem: true,
