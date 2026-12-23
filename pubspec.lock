@@ -161,6 +161,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.0"
+  is_content_id:
+    dependency: transitive
+    description:
+      name: is_content_id
+      sha256: beef1b2cfd43dc6b1a938e0313b7fa1362bf985a8dd5153acae7133e12b532be
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.1"
+  is_logbook_vocabulary:
+    dependency: transitive
+    description:
+      name: is_logbook_vocabulary
+      sha256: "651f2fd21c0dc868b165ceede7846136ae3a03f8b923e532e7ab56983014cbd1"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.0"
+  is_unix_socket_user_check:
+    dependency: transitive
+    description:
+      name: is_unix_socket_user_check
+      sha256: "142f01783496e6b345a743e85c56f2045e5b30c949298a0a3df449b2c57bae1d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.1"
   lints:
     dependency: transitive
     description:

@@ -4,4 +4,3 @@ library;
 
 export 'src/answer_one.dart';
 export 'src/caller.dart';
-export 'src/connected_user.dart';

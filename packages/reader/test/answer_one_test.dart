@@ -114,7 +114,7 @@ void main() {
   group('AllowedCaller', () {
     test('reads a uid', () {
       expect(
-        AllowedCaller.from({AllowedCaller.variable: '1234'})?.userId,
+        AllowedCaller.from({AllowedCaller.variable: '1234'})?.user.number,
         1234,
       );
     });
@@ -136,11 +136,10 @@ void main() {
         );
       }
     });
-    test('admits only that uid', () {
+    test('admits no descriptor that is not a connected socket', () {
       final caller = AllowedCaller.from({AllowedCaller.variable: '1234'})!;
-      expect(caller.admits(1234), isTrue);
-      expect(caller.admits(1235), isFalse);
-      expect(caller.admits(null), isFalse);
+      expect(caller.admitsConnectionAt(-1), isFalse);
+      expect(caller.admitsConnectionAt(1 << 40), isFalse);
     });
   });
 }
