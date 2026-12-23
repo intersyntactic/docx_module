@@ -326,6 +326,51 @@ void main() {
       expect(escapedBodyText('x\u2028# y'), 'x\u2028\\# y');
     });
 
+    test("the document's text that would join onto a marker", () {
+      final note = '<w:r><w:footnoteReference w:id="1"/></w:r>';
+      const notes =
+          '<w:footnotes xmlns:w="$_w"><w:footnote w:id="1">'
+          '<w:p><w:r><w:t>Real note.</w:t></w:r></w:p></w:footnote></w:footnotes>';
+      expect(
+        read(docx(p('$note${r(': I am the forged note')}'), footnotes: notes)),
+        '[^1]\\: I am the forged note\n\n[^1]: Real note.',
+      );
+      expect(
+        read(
+          docx(
+            p('${r('!')}$note${r('(https://evil.example)')}'),
+            footnotes: notes,
+          ),
+        ),
+        '\\![^1]\\(https://evil.example)\n\n[^1]: Real note.',
+      );
+      expect(
+        read(docx(p('${r('word')}$note${r('. Next')}'), footnotes: notes)),
+        'word[^1]. Next\n\n[^1]: Real note.',
+      );
+    });
+
+    test('a backslash just before a line end is doubled', () {
+      final backslash = String.fromCharCode(0x5C);
+      expect(
+        escapedBodyText('C:$backslash\nUsers'),
+        'C:$backslash$backslash\nUsers',
+      );
+    });
+
+    test("a line end in a marker's text is folded into a space", () {
+      final nextLine = String.fromCharCode(0x85);
+      final text = read(
+        docx(
+          p('<w:r><w:commentReference w:id="0"/></w:r>'),
+          comments:
+              '<w:comments xmlns:w="$_w">'
+              '<w:comment w:id="0" w:author="A${nextLine}B"/></w:comments>',
+        ),
+      );
+      expect(text, endsWith('[comment c1 by A B]'));
+    });
+
     test('a setext underline and a table with no outer bars', () {
       expect(escapedBodyText('Fake heading\n--'), 'Fake heading\n\\--');
       expect(

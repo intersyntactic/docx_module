@@ -15,14 +15,8 @@ final class TextWindow {
   /// can see where the text stops.
   ///
   /// A window never starts between an escaping backslash and what it
-  /// escapes, which would show an escaped `[comment` or `#` as the reader's
-  /// own: it starts after the escaped character instead. A window that
-  /// starts mid-line can still begin with a `#` the text never escaped,
-  /// since only real line starts are; whatever shows a window with a start
-  /// above 0 marks it as a continuation. It ends one
-  /// character early rather than end there, when it can, so the next
-  /// window seldom has to; a window of one character can't, and the next
-  /// one skips the escaped character.
+  /// escapes: it starts after the escaped character, and ends one early
+  /// rather than end there when it is more than one character long.
   factory TextWindow.of(
     String whole, {
     required int offset,

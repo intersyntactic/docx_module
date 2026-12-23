@@ -24,7 +24,7 @@ final class _Field {
 }
 
 final _tableOfContents = RegExp(r'^\s*TOC\b');
-final _whitespaceRun = RegExp(r'\s+');
+final _whitespaceRun = RegExp('(?:\\s|${lineEnds.pattern})+');
 final _digit = RegExp('[0-9]');
 
 /// [text] as it sits inside a marker: on one line, and escaped.

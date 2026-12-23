@@ -11,7 +11,10 @@ a heading, list item or table row of its own. Breaking:
   backslash is itself: `\[comment c1]` is the words `[comment c1]`, `\#` a
   `#`, `\\` one backslash.
 - `WordDocument.read` writes the document's own text escaped by the same
-  rule: a `\` before punctuation as `\\`, every `[` as `\[` (so the only
+  rule: a `\` before punctuation or a line end as `\\`; a `!` just before
+  one of its markers, and a `:` or `(` just after one, with a `\` before
+  it, so none joins a marker into a link, an image or a note's line;
+  every `[` as `\[` (so the only
   bare `[` is one of the reader's own markers, however a forged one is
   spelled), and the first character of a line when it can open a Markdown
   block (one of `` #-*+|><=_~:`[ ``), whatever follows it, with a `\`
@@ -44,6 +47,8 @@ a heading, list item or table row of its own. Breaking:
 - Only an ASCII `[` can start one of the reader's markers. A look-alike
   bracket, such as a fullwidth `［`, is the document's own text and is left
   as it is, since a backslash escapes only ASCII punctuation.
+- A heading whose own text ends in ` #` keeps it, though Markdown would
+  read it as a closing sequence.
 - Two line breaks in a paragraph, then four spaces, read in Markdown as an
   indented code block. The first character after the spaces is still
   escaped, and markers are escaped anywhere, so it forges neither.

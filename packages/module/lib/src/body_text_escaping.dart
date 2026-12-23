@@ -125,18 +125,10 @@ String escapedBodyText(String text, {bool atLineStart = true}) => escapedPieces(
 String escapedMarkerText(String text) =>
     escapedPieces([DocumentText(text)], inMarker: true, atLineStart: false);
 
-/// [pieces] joined, with the document's words escaped in one pass over the
-/// whole, so a line's structure spelled across pieces, or either side of a
-/// marker, is escaped all the same:
-///
-/// - every `[`, so that the only `[` left bare is the start of one of the
-///   reader's own markers, however a forged one is spelled;
-/// - a `\` before ASCII punctuation, a marker's own `[` included, as `\\`;
-///   with [inMarker], every `\`, and every `]` as `\]`;
-/// - the first character of a line, past any characters [_unseen] counts,
-///   when it can open a Markdown block, with a `\` before it; or the `.` or
-///   `)` after a number that starts a line. [atLineStart] says whether the
-///   first piece starts a line.
+/// [pieces] joined, the document's words escaped in one pass: every `[`; a
+/// `\` before punctuation or a line end (with [inMarker], every `\` and
+/// `]`); a `!` just before a marker and a `:` or `(` just after one; and
+/// a line's first character, past any [_unseen] ones, that opens a block.
 String escapedPieces(
   List<TextPiece> pieces, {
   required bool inMarker,
@@ -184,9 +176,17 @@ String escapedPieces(
       }
     }
     final next = i + 1 < text.length ? text.codeUnitAt(i + 1) : null;
+    final afterMarker = i > 0 && isMarker[i - 1];
+    final beforeMarker = i + 1 < text.length && isMarker[i + 1];
     if (unit == _backslash &&
-        (inMarker || (next != null && isAsciiPunctuation(next)))) {
+        (inMarker ||
+            (next != null && (isAsciiPunctuation(next) || _endsLine(next))))) {
       out.write(r'\\');
+    } else if ((afterMarker && (unit == _colon || unit == _openParen)) ||
+        (beforeMarker && unit == _bang)) {
+      out
+        ..write(r'\')
+        ..writeCharCode(unit);
     } else if (inMarker && unit == _closeBracket) {
       out.write(r'\]');
     } else if (unit == _openBracket) {
@@ -250,6 +250,9 @@ bool splitsEscape(List<int> text, int at) {
   return backslashes.isOdd;
 }
 
+const _bang = 0x21;
+const _openParen = 0x28;
+const _colon = 0x3A;
 const _backslash = 0x5C;
 const _openBracket = 0x5B;
 const _closeBracket = 0x5D;
