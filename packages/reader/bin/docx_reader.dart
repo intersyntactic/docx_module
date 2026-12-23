@@ -23,8 +23,8 @@ Future<void> main() async {
     stderr.writeln('${AllowedCaller.variable} names no user');
     exit(2);
   }
-  if (!caller.admitsConnectionAt(_connection)) {
-    stderr.writeln('a caller other than ${caller.user}: closed unread');
+  if (caller.refusalAt(_connection) case final refusal?) {
+    stderr.writeln(refusal);
     exit(3);
   }
   final answer = await answerOne(stdin).timeout(

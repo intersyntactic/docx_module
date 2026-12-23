@@ -138,8 +138,8 @@ void main() {
     });
     test('admits no descriptor that is not a connected socket', () {
       final caller = AllowedCaller.from({AllowedCaller.variable: '1234'})!;
-      expect(caller.admitsConnectionAt(-1), isFalse);
-      expect(caller.admitsConnectionAt(1 << 40), isFalse);
+      expect(caller.refusalAt(-1), contains('not a connected socket'));
+      expect(caller.refusalAt(1 << 40), contains('not a connected socket'));
     });
   });
 }

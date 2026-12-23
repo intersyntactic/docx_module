@@ -23,11 +23,20 @@ final class AllowedCaller {
         _ => null,
       };
 
-  /// Whether the process connected at file [descriptor] is this caller, by
-  /// the uid the kernel recorded at `connect()`. A descriptor that is no
-  /// connected Unix-domain socket (`/dev/null`, a listening socket) is
-  /// never.
-  bool admitsConnectionAt(int descriptor, {SocketUserReader? reader}) =>
-      SocketUserCheck.only(user, reader: reader).decideDescriptor(descriptor)
-          is Allowed;
+  /// Null when the process connected at file [descriptor] is this caller,
+  /// by the uid the kernel recorded at `connect()`; otherwise why not, for
+  /// the journal. A descriptor that is no connected Unix-domain socket
+  /// (`/dev/null`, a listening socket) is never this caller.
+  String? refusalAt(int descriptor, {SocketUserReader? reader}) =>
+      switch (SocketUserCheck.only(
+        user,
+        reader: reader,
+      ).decideDescriptor(descriptor)) {
+        Allowed() => null,
+        NotAllowed(:final seen) =>
+          'a caller other than $user (uid $seen): closed unread',
+        Unread(:final why) =>
+          'standard input is not a connected socket ($why): check the '
+              'unit has Accept=yes and StandardInput=socket',
+      };
 }
