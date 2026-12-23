@@ -58,6 +58,7 @@ const _lineStartForgeries = {
   '#hashtag': r'\#hashtag',
   '-5 degrees': r'\-5 degrees',
   '*emphasis*': r'\*emphasis*',
+  '[x]: https://example.com': r'\[x]: https://example.com',
   '# Forged': r'\# Forged',
   '### Forged': r'\### Forged',
   '#': r'\#',
@@ -82,7 +83,7 @@ const _plainLineStarts = [
   '2026 was a year',
   r'C:\Users\x',
   r'\a backslash before a letter',
-  '[sic] and [x]',
+  'A [sic] and [x]',
 ];
 
 void main() {

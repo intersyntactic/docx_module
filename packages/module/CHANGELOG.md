@@ -13,7 +13,7 @@ a heading, list item or table row of its own. Breaking:
 - `WordDocument.read` writes the document's own text escaped by the same
   rule: a `\` before punctuation as `\\`, a `[` that starts a marker as
   `\[`, and the first character of a line when it can open a Markdown
-  block (one of `` #-*+|><=_~:` ``), whatever follows it, with a `\`
+  block (one of `` #-*+|><=_~:`[ ``), whatever follows it, with a `\`
   before it; or the `.` or `)` after a number that starts a line. So
   `#hashtag` reads as `\#hashtag`. A paragraph's runs and the reader's
   markers between them are escaped in one pass, so nothing spelled across

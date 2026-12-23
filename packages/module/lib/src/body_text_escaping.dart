@@ -58,10 +58,11 @@ bool _startsMarker(String text, int at) =>
     markerWords.any((word) => text.startsWith(word, at + 1));
 
 /// Each character that can open a Markdown block (a heading, list item,
-/// table row or delimiter row, rule, setext underline, quote, HTML or code
-/// fence) when it is first on a line. It is escaped there whatever follows
-/// it, rather than only where some grammar would take it as structure.
-const _opensBlock = '#-*+|><=_~:`';
+/// table row or delimiter row, rule, setext underline, quote, HTML, code
+/// fence or link reference definition) when it is first on a line. It is
+/// escaped there whatever follows it, rather than only where some grammar
+/// would take it as structure.
+const _opensBlock = '#-*+|><=_~:`[';
 
 /// An ordered list item's number; the `.` or `)` after it is escaped, since
 /// a backslash before a digit escapes nothing.
