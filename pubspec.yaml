@@ -13,10 +13,3 @@ workspace:
   - packages/reader
   - packages/tools
 
-# Until is_web_request_vocabulary 0.13.2 is on pub.dev: the head of
-# https://github.com/intersyntactic/web_request_vocabulary/pull/49.
-dependency_overrides:
-  is_web_request_vocabulary:
-    git:
-      url: https://github.com/intersyntactic/web_request_vocabulary.git
-      ref: f846b2cdc5f35ab460361a6085ec40b9d8c5f7f0

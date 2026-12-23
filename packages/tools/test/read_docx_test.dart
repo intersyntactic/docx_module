@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_action_vocabulary/is_action_vocabulary.dart';
 import 'package:is_docx_module/is_docx_module.dart'
-    show backslashEscapingSentence, maxWindowChars;
+    show
+        DocxProgram,
+        backslashEscapingSentence,
+        docxModuleVersion,
+        maxWindowChars;
 import 'package:is_docx_tools/is_docx_tools.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 import 'package:test/test.dart';
@@ -11,12 +15,7 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 final _document = addressAt('$folderPath:/{name}.docx:/content');
-final _reader = DocxModuleVersion.parse('0.4.0')!;
-final _read = ReadDocxTool.of(
-  document: _document,
-  place: place,
-  reader: _reader,
-)!;
+final _read = ReadDocxTool.of(document: _document, place: place)!;
 final _tool = _read.definition;
 
 WebFetch _fetch(Map<String, Object?> input) => switch (proposed(_tool, input)) {
@@ -38,8 +37,8 @@ void main() {
       expect(fetch.keep, BodyToKeep.none);
       final window = fetch.readAs!;
       expect(
-        (window.offset, window.maxChars, window.readerVersion.value),
-        (0, readDocxByDefault, '0.4.0'),
+        (window.offset, window.maxChars, window.reader),
+        (0, readDocxByDefault, docxToTextRelease),
       );
     });
 
@@ -60,18 +59,14 @@ void main() {
 
     test('characters a name could use to leave the folder are encoded or '
         'refused, never sent as structure', () {
-      for (final (name, segment) in [
-        ('a?b', 'a%3Fb'),
-        ('a#b', 'a%23b'),
-        ('50% done', '50%25%20done'),
-      ]) {
+      for (final (name, segment) in [('50% done', '50%25%20done')]) {
         expect(
           _fetch({'name': name}).path.value,
           endsWith(':/$segment.docx:/content'),
           reason: name,
         );
       }
-      for (final name in hostileNames) {
+      for (final name in [...hostileNames, 'a?b', 'a#b']) {
         expect(
           proposed(_tool, {'name': name}),
           allOf(isA<String>(), contains('is not a path segment')),
@@ -107,7 +102,6 @@ void main() {
       final hinted = ReadDocxTool.of(
         document: _document,
         place: place,
-        reader: _reader,
         namesFrom: NameFindingSentence.of('Find names with list_folder.'),
       )!.definition.description;
       expect(
@@ -126,7 +120,9 @@ void main() {
   group('read_docx as a grant reads it', () {
     test('the template, reader and cap it was built with', () {
       expect(_read.document.template.value, contains('{name}.docx'));
-      expect(_read.reader, _reader);
+      expect(_read.reader, docxToTextRelease);
+      expect(docxToTextRelease.name, DocxProgram.docxToText.releaseName);
+      expect(docxToTextRelease.version, docxModuleVersion);
       expect(_read.atMost, readDocxAtMost);
     });
   });
@@ -136,7 +132,6 @@ void main() {
       ReadDocxTool? made(int byDefault, int atMost) => ReadDocxTool.of(
         document: _document,
         place: place,
-        reader: _reader,
         byDefault: byDefault,
         atMost: atMost,
       );
@@ -192,7 +187,14 @@ void main() {
                     'maxChars': {
                       'parameterReference': {'parameter': 'maxChars'},
                     },
-                    'readerVersion': '0.4.0',
+                    'reader': {
+                      'recordOf': {
+                        'entries': {
+                          'name': 'is_docx_module.docx_to_text',
+                          'version': docxModuleVersion,
+                        },
+                      },
+                    },
                   },
                 },
               },

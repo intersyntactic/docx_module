@@ -3,6 +3,7 @@
 /// keeps the grants that let the tools reach them.
 library;
 
+export 'src/docx_releases.dart';
 export 'src/document_place.dart';
 export 'src/read_docx_tool.dart'
     show ReadDocxTool, maxNameLength, readDocxAtMost, readDocxByDefault;

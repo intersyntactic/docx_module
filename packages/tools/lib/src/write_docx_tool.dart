@@ -8,6 +8,7 @@ import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 
+import 'docx_releases.dart';
 import 'document_place.dart';
 import 'expressions.dart';
 import 'host_text.dart';
@@ -20,7 +21,7 @@ const writeDocxMostMarkdown = Text.maxLength;
 
 /// `write_docx`: one PUT of a new Word document to [document], by name,
 /// built by the web request driver from the model's Markdown with the
-/// writer of [writer]; the Markdown itself is never sent. The model gives
+/// builder [writer] names; the Markdown itself is never sent. The model gives
 /// the name without `.docx`, which the path adds. Its description promises
 /// the write never replaces a document: the flight rule that grants it
 /// holds that promise, refusing a request that could replace one.
@@ -28,16 +29,13 @@ const writeDocxMostMarkdown = Text.maxLength;
 /// A grant for it reads [document]'s template and [writer] off this, so
 /// the two can't drift.
 final class WriteDocxTool {
-  WriteDocxTool({
-    required this.document,
-    required this.place,
-    required this.writer,
-    this.namesFrom,
-  });
+  WriteDocxTool({required this.document, required this.place, this.namesFrom});
 
   final WordDocumentAddress document;
   final DocumentPlace place;
-  final DocxModuleVersion writer;
+
+  /// The builder of the body: the linked is_docx_module's.
+  ProgramRelease get writer => markdownToDocxRelease;
   final NameFindingSentence? namesFrom;
 
   /// The tool as sent: its name, description, input and proposal.
@@ -101,11 +99,11 @@ final class WriteDocxTool {
   );
 }
 
-/// A [RequestBody.wordDocument] built by [writer] from the call's
+/// A [RequestBody.builtFrom] built by [builder] from the call's
 /// `markdown`, each field but the text spelled by the wire encoder.
-Expression _builtBody(DocxModuleVersion writer) {
+Expression _builtBody(ProgramRelease builder) {
   final encoded = encodeRequestBody(
-    RequestBody.wordDocument('', writerVersion: writer)!,
+    RequestBody.builtFrom('', builder: builder, contentType: docxContentType)!,
   );
   final fields =
       JsonObject.parse(encoded) ??

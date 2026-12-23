@@ -6,6 +6,7 @@ import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 
+import 'docx_releases.dart';
 import 'document_place.dart';
 import 'expressions.dart';
 import 'host_text.dart';
@@ -20,7 +21,7 @@ const readDocxAtMost = 100000;
 
 /// `read_docx`: one `fetch` of a Word document at [document], by name,
 /// keeping only a window of its text, which the web request driver has the
-/// reader of [reader] cut. The model gives the name without `.docx`, which
+/// reader [reader] names cut. The model gives the name without `.docx`, which
 /// the path adds. `maxChars` is [byDefault] unasked and [atMost] at most,
 /// both shown in the schema.
 ///
@@ -30,7 +31,6 @@ final class ReadDocxTool {
   ReadDocxTool._(
     this.document,
     this.place,
-    this.reader,
     this.namesFrom,
     this.byDefault,
     this.atMost,
@@ -41,17 +41,19 @@ final class ReadDocxTool {
   static ReadDocxTool? of({
     required WordDocumentAddress document,
     required DocumentPlace place,
-    required DocxModuleVersion reader,
     NameFindingSentence? namesFrom,
     int byDefault = readDocxByDefault,
     int atMost = readDocxAtMost,
   }) => 1 <= byDefault && byDefault <= atMost && atMost <= maxWindowChars
-      ? ReadDocxTool._(document, place, reader, namesFrom, byDefault, atMost)
+      ? ReadDocxTool._(document, place, namesFrom, byDefault, atMost)
       : null;
 
   final WordDocumentAddress document;
   final DocumentPlace place;
-  final DocxModuleVersion reader;
+
+  /// The reader the window is cut by: the linked is_docx_module's.
+  ProgramRelease get reader => docxToTextRelease;
+
   final NameFindingSentence? namesFrom;
   final int byDefault;
   final int atMost;
@@ -114,7 +116,7 @@ final class ReadDocxTool {
       'readAs': record({
         'offset': parameter(_offset),
         'maxChars': parameter(_maxChars),
-        'readerVersion': constant(reader.value),
+        'reader': constant(_releaseJson(reader)),
       }),
     }),
   );
@@ -133,3 +135,13 @@ const _offsetField = 'offset';
 final _offset = ParameterName.of(_offsetField);
 const _maxCharsField = 'maxChars';
 final _maxChars = ParameterName.of(_maxCharsField);
+
+/// [release] as a window's wire spells it.
+Object? _releaseJson(ProgramRelease release) =>
+    (JsonObject.parse(
+              encodeTextWindow(
+                TextWindow.of(offset: 0, maxChars: 1, reader: release)!,
+              ),
+            ) ??
+            (throw StateError('a window encodes as an object')))
+        .raw('reader');

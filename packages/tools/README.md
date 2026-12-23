@@ -17,17 +17,18 @@ The caller supplies only where the documents live.
   list_folder.". It lets the descriptions point at one platform's tool
   without naming it themselves.
 - **`ReadDocxTool.of(...).definition`**: one `fetch` of `{name}.docx`,
-  keeping only a window of its text, cut by the docx reader of the version
-  given.
+  keeping only a window of its text, cut by `docxToTextRelease`: the
+  linked is_docx_module's reader, at its version.
 - **`WriteDocxTool(...).definition`**: one PUT of a new `{name}.docx`,
   whose body the web request driver builds from the model's Markdown with
-  the writer of the version given. Its description promises it never
+  `markdownToDocxRelease`, the linked is_docx_module's writer, sent as
+  `docxContentType`. Its description promises it never
   replaces a document; the flight rule that grants the write holds that
   promise, refusing a request that could replace one.
 
 The grants that let these tools reach a document stay with the caller. A
-grant reads the template, the reader or writer version, and `atMost` off
-the built tool, so the two can't drift.
+grant reads the template, `reader` or `writer` (a `ProgramRelease`), and
+`atMost` off the built tool, so the two can't drift.
 
 The Markdown `write_docx` takes is at most `Text.maxLength` (16,384) code
 points: the longest text a tool's expression can hold.

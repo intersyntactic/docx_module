@@ -3,7 +3,12 @@ import 'dart:convert';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_action_vocabulary/is_action_vocabulary.dart';
 import 'package:is_docx_module/is_docx_module.dart'
-    show PlainDocument, backslashEscapingSentence;
+    show
+        DocxProgram,
+        PlainDocument,
+        backslashEscapingSentence,
+        docxMediaType,
+        docxModuleVersion;
 import 'package:is_docx_tools/is_docx_tools.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 import 'package:test/test.dart';
@@ -14,12 +19,7 @@ final _document = addressAt(
   '$folderPath:/{name}.docx:/content'
   '?%40microsoft.graph.conflictBehavior=fail',
 );
-final _writer = DocxModuleVersion.parse('0.4.0')!;
-final _write = WriteDocxTool(
-  document: _document,
-  place: place,
-  writer: _writer,
-);
+final _write = WriteDocxTool(document: _document, place: place);
 final _tool = _write.definition;
 
 ProposedRequest _put(Map<String, Object?> input) =>
@@ -61,8 +61,9 @@ void main() {
         'writer it names, sent as a Word document', () {
       final body = _put({'name': 'a', 'markdown': _everyBlock}).body!;
       expect(body.text, _everyBlock);
-      expect(body.contentType, ContentType.wordDocument);
-      expect(body.builtAs?.writerVersion, _writer);
+      expect(body.contentType, docxContentType);
+      expect(body.contentType.value, docxMediaType);
+      expect(body.builtBy, markdownToDocxRelease);
     });
 
     test('characters a name could use to leave the folder are refused, '
@@ -97,10 +98,7 @@ void main() {
 
     test('at most what the driver builds from, even in four-byte '
         'characters', () {
-      expect(
-        writeDocxMostMarkdown * 4,
-        lessThan(RequestBody.mostMarkdownBytes),
-      );
+      expect(writeDocxMostMarkdown * 4, lessThan(BuildsBody.largestSource));
     });
   });
 
@@ -125,7 +123,6 @@ void main() {
       final hinted = WriteDocxTool(
         document: _document,
         place: place,
-        writer: _writer,
         namesFrom: NameFindingSentence.of('Find names with list_folder.'),
       ).definition.description;
       expect(
@@ -147,7 +144,12 @@ void main() {
         _write.document.template.value,
         endsWith('?%40microsoft.graph.conflictBehavior=fail'),
       );
-      expect(_write.writer, _writer);
+      expect(_write.writer, markdownToDocxRelease);
+      expect(
+        markdownToDocxRelease.name,
+        DocxProgram.markdownToDocx.releaseName,
+      );
+      expect(markdownToDocxRelease.version, docxModuleVersion);
     });
   });
 
