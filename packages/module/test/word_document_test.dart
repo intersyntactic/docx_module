@@ -226,7 +226,7 @@ void main() {
           ),
         ),
         '[Also in this document: 1 image.]\n\n'
-        r'[image im1: Fig [a\] growth, C:\\data\\]',
+        r'[image im1: Fig \[a\] growth, C:\\data\\]',
       );
     });
 
@@ -247,7 +247,7 @@ void main() {
         ),
         '[Also in this document: 1 comment, 1 tracked insertion, '
         '1 tracked deletion.]\n\n'
-        r'[deleted d1 by Bell [ward\]][inserted i1 by Bell [ward\]: y]'
+        r'[deleted d1 by Bell \[ward\]][inserted i1 by Bell \[ward\]: y]'
         r'[comment c1 by Raman \]]',
       );
     });
@@ -264,7 +264,7 @@ void main() {
           ),
         ),
         '[Also in this document: 1 tracked insertion, 1 tracked deletion.]\n\n'
-        r'[inserted i1 by Bell: see [1\] at C:\\x[deleted d1 by Bell]]',
+        r'[inserted i1 by Bell: see \[1\] at C:\\x[deleted d1 by Bell]]',
       );
     });
 

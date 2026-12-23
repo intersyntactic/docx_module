@@ -129,8 +129,8 @@ built, so no entity is expanded). The reasons are a closed set with no text
 from the file in them; the message may name parts of the file and is for a
 person, not a model or a log.
 
-The file's own text can't pass for the reader's markers or structure. A
-`[` that would start a marker, the first character of a line that can
+The file's own text can't pass for the reader's markers or structure.
+Every `[` in it, the first character of a line that can
 open a Markdown block (a heading, list item, table row, rule, quote, HTML
 or code fence), whatever follows it, and a backslash before punctuation
 are each escaped with a backslash, as

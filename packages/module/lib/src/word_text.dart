@@ -146,7 +146,7 @@ final class WordText {
     ];
     return counted.isEmpty
         ? null
-        : '[Also in this document: ${counted.join(', ')}.]';
+        : '${MarkerWord.alsoInDocument.opening} ${counted.join(', ')}.]';
   }
 
   /// How many of [part] the document holds, as read so far.
@@ -196,7 +196,7 @@ final class WordText {
     if (id == null) return '';
     final numbers = _numbers(kind);
     final number = numbers.putIfAbsent(id, () => numbers.length + 1);
-    return '[^${kind.marker}$number]';
+    return '${MarkerWord.note.opening}${kind.marker}$number]';
   }
 
   /// Read before [notes], which numbers the notes from the references here.
@@ -242,7 +242,7 @@ final class WordText {
     return [
       for (final MapEntry(key: id, value: number) in _numbers(kind).entries)
         if (texts[id] case final text? when text.isNotEmpty)
-          '[^${kind.marker}$number]: $text',
+          '${MarkerWord.note.opening}${kind.marker}$number]: $text',
     ].join('\n');
   }
 
@@ -363,7 +363,7 @@ final class WordText {
       blocks
           .map((b) => b.text)
           .join(' ')
-          .replaceAll(RegExp('\\s*[\r\n\u2028\u2029]\\s*'), ' '),
+          .replaceAll(RegExp('\\s*(?:${lineEnds.pattern})\\s*'), ' '),
     );
     String line(Iterable<String> cells) => '| ${cells.join(' | ')} |';
     final lines = [
@@ -411,28 +411,34 @@ final class WordText {
         if (!inserted.isEmpty) {
           final handle = _next(.insertion, e);
           words.marker(
-            '[inserted $handle${_by(e.wordAttribute('author'))}: $inserted]',
+            '${MarkerWord.inserted.opening}$handle${_by(e.wordAttribute('author'))}: $inserted]',
           );
         }
       case WordRole.deleted:
         if (_visible) {
           final handle = _next(.deletion, e);
-          words.marker('[deleted $handle${_by(e.wordAttribute('author'))}]');
+          words.marker(
+            '${MarkerWord.deleted.opening}$handle${_by(e.wordAttribute('author'))}]',
+          );
         }
       case WordRole.commentReference:
         if (_visible) {
           final handle = _next(.comment, e);
           final author = commentAuthors[e.wordAttribute('id')];
-          words.marker('[comment $handle${_by(author)}]');
+          words.marker('${MarkerWord.comment.opening}$handle${_by(author)}]');
         }
       case WordRole.equation:
-        if (_visible) words.marker('[equation ${_next(.equation, e)}]');
+        if (_visible) {
+          words.marker('${MarkerWord.equation.opening}${_next(.equation, e)}]');
+        }
       case WordRole.drawing:
         switch (e.descendantNamed('graphicData')?.getAttribute('uri')) {
           case final uri? when uri.endsWith('/picture'):
             _image(e, words);
           case final uri? when uri.endsWith('/chart'):
-            if (_visible) words.marker('[chart ${_next(.chart, e)}]');
+            if (_visible) {
+              words.marker('${MarkerWord.chart.opening}${_next(.chart, e)}]');
+            }
           default:
             // A shape, text box, canvas or group: read for the words and
             // pictures it holds.
@@ -472,8 +478,8 @@ final class WordText {
     final handle = _next(.image, e);
     words.marker(switch (imageLabels(e).altText) {
       // part() keeps the alt text as written.
-      final alt? => '[image $handle: ${_inMarker(alt)}]',
-      null => '[image $handle]',
+      final alt? => '${MarkerWord.image.opening}$handle: ${_inMarker(alt)}]',
+      null => '${MarkerWord.image.opening}$handle]',
     });
   }
 

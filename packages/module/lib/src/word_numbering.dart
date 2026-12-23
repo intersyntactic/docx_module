@@ -161,19 +161,15 @@ final class WordNumbering {
       _Format.lowerLetter ||
       _Format.upperLetter ||
       _Format.lowerRoman ||
-      _Format.upperRoman => switch (current.label.replaceAllMapped(
-        _placeholder,
-        (match) {
+      _Format.upperRoman => Numbered.of(
+        current.label.replaceAllMapped(_placeholder, (match) {
           final index = int.parse(match[1]!) - 1;
           final other = levels[index];
           return (other?.format ?? _Format.decimal).write(
             counts[index] ?? other?.start ?? 0,
           );
-        },
-      )) {
-        final text when text.isEmpty => null,
-        final text => Numbered(text),
-      },
+        }),
+      ),
     };
   }
 }
@@ -191,7 +187,11 @@ final class Bullet extends ListLabel {
 /// A number, as the level's text writes it, such as `1.` or `(iii)`: the
 /// document's own text around the number.
 final class Numbered extends ListLabel {
-  const Numbered(this.text);
+  const Numbered._(this.text);
+
+  /// [text] as a number's label, or null when it is empty, which shows no
+  /// number.
+  static Numbered? of(String text) => text.isEmpty ? null : Numbered._(text);
 
   final String text;
 }

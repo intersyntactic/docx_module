@@ -11,17 +11,20 @@ a heading, list item or table row of its own. Breaking:
   backslash is itself: `\[comment c1]` is the words `[comment c1]`, `\#` a
   `#`, `\\` one backslash.
 - `WordDocument.read` writes the document's own text escaped by the same
-  rule: a `\` before punctuation as `\\`, a `[` that starts a marker as
-  `\[`, and the first character of a line when it can open a Markdown
+  rule: a `\` before punctuation as `\\`, every `[` as `\[` (so the only
+  bare `[` is one of the reader's own markers, however a forged one is
+  spelled), and the first character of a line when it can open a Markdown
   block (one of `` #-*+|><=_~:`[ ``), whatever follows it, with a `\`
   before it; or the `.` or `)` after a number that starts a line. So
   `#hashtag` reads as `\#hashtag`. A paragraph's runs and the reader's
   markers between them are escaped in one pass, so nothing spelled across
   runs or around a marker gets past, and a backslash just before a marker
-  is doubled. A line starts after `\n`, `\r`, U+2028 or U+2029, past
-  anything `String.trim` takes away. Inside a marker, `[` before a marker
-  word is escaped too. A list item's number text, which the file spells,
-  is escaped as the start of its line unless it starts with a digit.
+  is doubled. A line starts after a line feed, carriage return, vertical
+  tab, form feed, U+001C to U+001E, U+0085, U+2028 or U+2029, past anything
+  `String.trim` takes away and any format character (a zero-width space,
+  a word joiner, an invisible tag). A list item's number text, which the
+  file spells, is escaped as the start of its line unless it starts with
+  a digit.
   `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
   d.render()` still holds.
 - A comment part's `text` is read as the body is, markers and escaping
@@ -31,7 +34,8 @@ a heading, list item or table row of its own. Breaking:
   row is cut into cells, so `\\|` is a backslash and then a new cell.
 - `TextWindow.of` never starts a window between an escaping backslash and
   what it escapes (it starts after the escaped character), and ends one
-  character early rather than end there.
+  character early rather than end there. A window of one character can
+  still end on the backslash, so the next one skips the escaped character.
 - `**`, `__`, a backtick and `[x](y)` are still refused as formatting in
   `PlainDocument.parse`, escaped or not.
 

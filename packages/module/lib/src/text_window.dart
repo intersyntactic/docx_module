@@ -18,7 +18,8 @@ final class TextWindow {
   /// escapes, which would show an escaped `[comment` or `#` as the reader's
   /// own: it starts after the escaped character instead. It ends one
   /// character early rather than end there, when it can, so the next
-  /// window seldom has to.
+  /// window seldom has to; a window of one character can't, and the next
+  /// one skips the escaped character.
   factory TextWindow.of(
     String whole, {
     required int offset,

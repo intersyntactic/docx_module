@@ -3,22 +3,30 @@
 /// tool description that hands the reader's text to a model, or takes
 /// Markdown for `writeDocx` from one, quotes it.
 const backslashEscapingSentence =
-    r'A backslash before an ASCII punctuation character, as in \# or '
-    r"\[comment, marks that character as the document's own text rather "
-    r"than Markdown or one of the reader's markers, so \\ is one backslash; "
-    r'any other backslash is just a backslash.';
+    r'A backslash before an ASCII punctuation character, as in \# or \[, '
+    r"marks that character as the document's own text rather than Markdown "
+    r"or one of the reader's markers, so \\ is one backslash; any other "
+    r"backslash is just a backslash, and escaping doesn't make **, __, a "
+    r'backtick or [text](link) writable.';
 
-/// What follows `[` to make one of the reader's markers.
-const markerWords = [
-  '^',
-  'comment ',
-  'deleted ',
-  'inserted ',
-  'equation ',
-  'image ',
-  'chart ',
-  'Also in this document:',
-];
+/// What follows `[` to make each of the reader's markers.
+enum MarkerWord {
+  note('^'),
+  comment('comment '),
+  deleted('deleted '),
+  inserted('inserted '),
+  equation('equation '),
+  image('image '),
+  chart('chart '),
+  alsoInDocument('Also in this document:');
+
+  const MarkerWord(this.word);
+
+  final String word;
+
+  /// How the marker starts: `[` and its word.
+  String get opening => '[$word';
+}
 
 /// One piece of a paragraph or of a marker's text.
 sealed class TextPiece {
@@ -45,17 +53,41 @@ bool isAsciiPunctuation(int unit) =>
     (unit >= 0x5B && unit <= 0x60) ||
     (unit >= 0x7B && unit <= 0x7E);
 
-/// Whether [unit] ends a line, as a model reading Markdown takes it.
+/// Whether [unit] may end a line for a program reading the text: a line
+/// feed, carriage return, vertical tab, form feed, the file, group and
+/// record separators, next line, and the line and paragraph separators.
 bool _endsLine(int unit) =>
-    unit == 0x0A || unit == 0x0D || unit == 0x2028 || unit == 0x2029;
+    (unit >= 0x0A && unit <= 0x0D) ||
+    (unit >= 0x1C && unit <= 0x1E) ||
+    unit == 0x85 ||
+    unit == 0x2028 ||
+    unit == 0x2029;
 
-/// Whether `String.trim` takes [unit] away, so that what follows it may
-/// end up first on a line.
-bool _trimmed(int unit) => String.fromCharCode(unit).trim().isEmpty;
+/// Every character that can end a line, as [_endsLine] has them.
+final lineEnds = RegExp('[\n\v\f\r\x1C-\x1E\x85  ]');
 
-/// Whether a marker word follows the `[` at [at] in [text].
+final _format = RegExp(r'^\p{Cf}$', unicode: true);
+
+/// How many code units of [text] at [at] make one character that a line
+/// can start with and still look as if the next one starts it: anything
+/// `String.trim` takes away, or a format character such as a zero-width
+/// space, a word joiner or an invisible tag. Zero for any other.
+int _unseen(String text, int at) {
+  final unit = text.codeUnitAt(at);
+  if (String.fromCharCode(unit).trim().isEmpty) return 1;
+  final pair =
+      unit >= 0xD800 &&
+      unit <= 0xDBFF &&
+      at + 1 < text.length &&
+      text.codeUnitAt(at + 1) >= 0xDC00 &&
+      text.codeUnitAt(at + 1) <= 0xDFFF;
+  final character = pair ? text.substring(at, at + 2) : text[at];
+  return _format.hasMatch(character) ? character.length : 0;
+}
+
+/// Whether a [MarkerWord] follows the `[` at [at] in [text].
 bool _startsMarker(String text, int at) =>
-    markerWords.any((word) => text.startsWith(word, at + 1));
+    MarkerWord.values.any((marker) => text.startsWith(marker.word, at + 1));
 
 /// Each character that can open a Markdown block (a heading, list item,
 /// table row or delimiter row, rule, setext underline, quote, HTML, code
@@ -83,16 +115,17 @@ String escapedMarkerText(String text) =>
     escapedPieces([DocumentText(text)], inMarker: true, atLineStart: false);
 
 /// [pieces] joined, with the document's words escaped in one pass over the
-/// whole, so a marker word or a line's structure spelled across pieces, or
-/// either side of a marker, is escaped all the same:
+/// whole, so a line's structure spelled across pieces, or either side of a
+/// marker, is escaped all the same:
 ///
+/// - every `[`, so that the only `[` left bare is the start of one of the
+///   reader's own markers, however a forged one is spelled;
 /// - a `\` before ASCII punctuation, a marker's own `[` included, as `\\`;
 ///   with [inMarker], every `\`, and every `]` as `\]`;
-/// - a `[` before a [markerWords] entry as `\[`;
-/// - the first character of a line, past any characters `String.trim`
-///   takes away, when it can open a Markdown block, with a `\` before it;
-///   or the `.` or `)` after a number that starts a line. [atLineStart]
-///   says whether the first piece starts a line.
+/// - the first character of a line, past any characters [_unseen] counts,
+///   when it can open a Markdown block, with a `\` before it; or the `.` or
+///   `)` after a number that starts a line. [atLineStart] says whether the
+///   first piece starts a line.
 String escapedPieces(
   List<TextPiece> pieces, {
   required bool inMarker,
@@ -118,8 +151,9 @@ String escapedPieces(
       continue;
     }
     if (lineStart) {
-      if (_trimmed(unit)) {
-        out.writeCharCode(unit);
+      if (_unseen(text, i) case final length when length > 0) {
+        out.write(text.substring(i, i + length));
+        i += length - 1;
         continue;
       }
       lineStart = false;
@@ -144,7 +178,7 @@ String escapedPieces(
       out.write(r'\\');
     } else if (inMarker && unit == _closeBracket) {
       out.write(r'\]');
-    } else if (unit == _openBracket && _startsMarker(text, i)) {
+    } else if (unit == _openBracket) {
       out.write(r'\[');
     } else {
       out.writeCharCode(unit);
@@ -154,7 +188,7 @@ String escapedPieces(
 }
 
 /// [escaped] with each backslash before punctuation taken as escaping it,
-/// or null when it holds an unescaped `[` before a [markerWords] entry.
+/// or null when it holds an unescaped `[` before a [MarkerWord].
 String? unescapedBodyText(String escaped) {
   final out = StringBuffer();
   for (var i = 0; i < escaped.length; i++) {

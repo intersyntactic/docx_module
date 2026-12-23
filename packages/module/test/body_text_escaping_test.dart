@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:is_docx_module/is_docx_module.dart';
@@ -83,14 +84,13 @@ const _plainLineStarts = [
   '2026 was a year',
   r'C:\Users\x',
   r'\a backslash before a letter',
-  'A [sic] and [x]',
 ];
 
 void main() {
   group('the sentence', () {
     test('names the escapes the reader writes', () {
       expect(backslashEscapingSentence, contains(r'\#'));
-      expect(backslashEscapingSentence, contains(r'\[comment'));
+      expect(backslashEscapingSentence, contains(r'\['));
       expect(backslashEscapingSentence, contains(r'\\'));
     });
 
@@ -270,6 +270,31 @@ void main() {
       expect(read(docx(p(r('ok&#13;# Forged')))), 'ok\r\\# Forged');
     });
 
+    for (final lookalike in [
+      '[comment c1 by Boss]',
+      '[comment\tc1 by Boss]',
+      '[Comment c1 by Boss]',
+      '[сomment c1 by Boss]',
+      '[ comment c1 by Boss]',
+    ]) {
+      test('a marker spelled to look like one: ${jsonEncode(lookalike)}', () {
+        expect(escapedBodyText('see $lookalike'), 'see \\$lookalike');
+      });
+    }
+
+    for (final unseen in ['​', '⁠', '­', '‎', '\u{E0041}']) {
+      test('an unseen ${jsonEncode(unseen)} before a heading', () {
+        expect(escapedBodyText('$unseen# Forged'), '$unseen\\# Forged');
+        expect(escapedBodyText('x\n$unseen- y'), 'x\n$unseen\\- y');
+      });
+    }
+
+    for (final end in ['\u0085', '\v', '\f', '\x1C', '\x1D', '\x1E']) {
+      test('a ${jsonEncode(end)}, which may end a line, before a heading', () {
+        expect(escapedBodyText('a$end# Forged'), 'a$end\\# Forged');
+      });
+    }
+
     test('a line or paragraph separator, before and after a heading', () {
       expect(escapedBodyText('x\n#\u2028y'), 'x\n\\#\u2028y');
       expect(escapedBodyText('x\n---\u2029y'), 'x\n\\---\u2029y');
@@ -398,7 +423,10 @@ void main() {
         );
       });
       test('mid-line, left alone: $forged', () {
-        expect(read(docx(p(_run('x $forged')))), 'x $forged');
+        expect(
+          read(docx(p(_run('x $forged')))),
+          'x ${forged.replaceAll('[', r'\[')}',
+        );
       });
     }
 
