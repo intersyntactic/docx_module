@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:checked_json/checked_json.dart';
 import 'package:is_docx_module/is_docx_module.dart';
+import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart'
+    as program;
 
 /// This program's release: its package and version, which pins
 /// is_docx_module exactly, so the two fix all the code that ran.
@@ -42,15 +43,19 @@ final class WriterRefused extends WriterRun {
   final String identifier;
   final int? line;
 
-  /// The one line written to standard error.
-  String toJsonLine() => jsonEncode(
-    JsonObject.of({
-      'refused': identifier,
-      'line': ?line,
-      'release': {'name': writerRelease.name, 'version': writerRelease.version},
-    }),
-  );
+  /// The one line written to standard error, as the program driver reads
+  /// it.
+  String toJsonLine() => program.ProgramRefused(
+    program.RefusalIdentifier.parse(identifier)!,
+    line: line,
+    release: _release,
+  ).toProgramLine();
 }
+
+final _release = program.ProgramRelease.parse(
+  writerRelease.name,
+  writerRelease.version,
+)!;
 
 /// Why standard input was refused before it was read as Markdown.
 enum WriterInputRefusal {

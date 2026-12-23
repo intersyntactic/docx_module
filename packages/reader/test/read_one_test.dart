@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_docx_module/is_docx_module.dart';
 import 'package:is_docx_reader/is_docx_reader.dart';
+import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart'
+    as program;
 import 'package:test/test.dart';
 
 List<int> _docx(String markdown) => switch (buildDocxFromMarkdown(markdown)) {
@@ -137,6 +139,36 @@ void main() {
         'refused': 'notWordDocument',
         'release': {'name': 'is_docx_reader', 'version': '0.3.0'},
       });
+    });
+  });
+
+  group('the program driver reads back', () {
+    test('a window line as a TextWindowRead', () async {
+      final line = _window(
+        await readOne(_input(_docx('\u{1F600} and \\[x]')), _args(0, 50)),
+      ).toJsonLine();
+      final read = program.TextWindowRead.readProgramLine(line);
+      expect(read, isNotNull);
+      expect(read!.release.name, 'is_docx_reader');
+      expect(
+        read.window.end - read.window.start,
+        read.window.text.runes.length,
+      );
+    });
+
+    test('every refusal line as a ProgramRefused', () async {
+      for (final reason in DocxRefusalReason.values) {
+        expect(
+          program.RefusalIdentifier.parse(reason.name),
+          isNotNull,
+          reason: reason.name,
+        );
+      }
+      final line = (await readOne(_input([1]), _args(0, 1))).toJsonLine();
+      expect(
+        program.ProgramRefused.readProgramLine(line)?.reason.value,
+        'notWordDocument',
+      );
     });
   });
 

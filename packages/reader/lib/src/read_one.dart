@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:checked_json/checked_json.dart';
 import 'package:is_docx_module/is_docx_module.dart';
+import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart'
+    as program;
 
 /// This program's release: its package and version, which pins
 /// is_docx_module exactly, so the two fix all the code that ran.
@@ -37,12 +37,10 @@ final class ReaderWindow extends ReaderRun {
   final int total;
 
   @override
-  String toJsonLine() => jsonEncode(
-    JsonObject.of({
-      'window': {'text': text, 'start': start, 'end': end, 'total': total},
-      'release': _release,
-    }),
-  );
+  String toJsonLine() => program.TextWindowRead(
+    program.TextWindow.parse(text: text, start: start, end: end, total: total)!,
+    release: _release,
+  ).toProgramLine();
 }
 
 /// Why there is no window: a [DocxRefusalReason], from a closed set with no
@@ -53,11 +51,17 @@ final class ReaderRefused extends ReaderRun {
   final DocxRefusalReason reason;
 
   @override
-  String toJsonLine() =>
-      jsonEncode(JsonObject.of({'refused': reason.name, 'release': _release}));
+  String toJsonLine() => program.ProgramRefused(
+    program.RefusalIdentifier.parse(reason.name)!,
+    line: null,
+    release: _release,
+  ).toProgramLine();
 }
 
-final _release = {'name': readerRelease.name, 'version': readerRelease.version};
+final _release = program.ProgramRelease.parse(
+  readerRelease.name,
+  readerRelease.version,
+)!;
 
 /// The window [args] ask for: exactly `--offset O` and `--max-chars M`,
 /// each once, in either order, with O at least 0 and M from 1 to

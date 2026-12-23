@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_docx_module/is_docx_module.dart';
 import 'package:is_docx_writer/is_docx_writer.dart';
+import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart'
+    as program;
 import 'package:test/test.dart';
 
 Stream<List<int>> _input(List<int> bytes, {int chunk = 7}) async* {
@@ -83,6 +85,24 @@ void main() {
         'release': {'name': 'is_docx_writer', 'version': '0.1.0'},
       });
     });
+  });
+
+  test('the program driver reads every refusal line back as a '
+      'ProgramRefused', () async {
+    for (final reason in [
+      ...MarkdownRefusalReason.values.map((r) => r.name),
+      ...WriterInputRefusal.values.map((r) => r.name),
+    ]) {
+      expect(
+        program.RefusalIdentifier.parse(reason),
+        isNotNull,
+        reason: reason,
+      );
+    }
+    final read = program.ProgramRefused.readProgramLine(
+      _refused(await _run('a\n\n**bold**')).toJsonLine(),
+    );
+    expect((read?.reason.value, read?.line), ('formatting', 3));
   });
 
   test('its release is the package version', () {
