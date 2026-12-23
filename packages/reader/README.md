@@ -5,7 +5,10 @@ of its text, away from the web request driver, which holds every account's
 credentials.
 
 The socket unit (`Accept=yes`) starts one process per connection, with the
-connection as standard input and output. The process:
+connection as standard input and output: the service must set
+`StandardInput=socket` and `StandardOutput=socket`. Under systemd's default
+the connection is only fd 3 and fd 0 is `/dev/null`, so every caller is
+refused. The process:
 
 1. reads the uid the kernel recorded when the caller connected, and closes
    the connection unread unless it is the one `DOCX_READER_CALLER` names
