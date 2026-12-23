@@ -12,11 +12,12 @@ WordDocumentAddress? _at(String template) => WordDocumentAddress.of(
 
 void main() {
   group('WordDocumentAddress', () {
-    test('takes a template whose one hole, name, comes right before .docx', () {
+    test('takes a template whose one hole, name, comes right before the .docx that ends a file name', () {
       expect(_at('/files/{name}.docx'), isNotNull);
       expect(_at('/files/report-{name}.docx'), isNotNull);
       expect(_at('$folderPath:/{name}.docx:/content'), isNotNull);
       expect(_at('$folderPath:/{name}.docx:/content?a=b'), isNotNull);
+      expect(_at('/files/{name}.docx:'), isNotNull);
     });
 
     test('refuses one that could name anything but a Word document', () {
@@ -28,10 +29,6 @@ void main() {
         '/files/{name}.txt',
         '/files/{name}-old.docx',
         '/files/{name}/content.docx',
-        '/files/{name}.docx/other.exe',
-        '/files/{name}.docx:/other',
-        '/files/{name}.docx:/content/more',
-        '/files/{name}.docx:',
       ]) {
         expect(_at(template), isNull, reason: template);
       }

@@ -5,10 +5,10 @@ document is to a model: each tool's name, description, inputs and bounds,
 the reader's window and escaping rule, and the Markdown the writer takes.
 The caller supplies only where the documents live.
 
-- **`WordDocumentAddress`**: an origin, a path template that ends at
-  `{name}.docx` (or, for Microsoft Graph, `{name}.docx:/content`), and the
-  account the request goes as. A template that could name anything but a
-  Word document is refused.
+- **`WordDocumentAddress`**: an origin, a path template whose one hole,
+  `name`, comes right before the `.docx` that ends a file name (`{name}.docx`
+  or `{name}.docx:`), and the account the request goes as. Which paths a
+  request may reach is its grant's to say.
 - **`DocumentPlace`**: the host's phrase for where the documents are, such
   as "in this folder's files". One line, with no control or format
   characters.
@@ -19,11 +19,11 @@ The caller supplies only where the documents live.
 - **`ReadDocxTool.of(...).definition`**: one `fetch` of `{name}.docx`,
   keeping only a window of its text, cut by the docx reader of the version
   given.
-- **`WriteDocxTool.of(...).definition`**: one PUT of a new `{name}.docx`,
+- **`WriteDocxTool(...).definition`**: one PUT of a new `{name}.docx`,
   whose body the web request driver builds from the model's Markdown with
   the writer of the version given. Its description promises it never
-  replaces a document, so it is made only for an address whose query holds
-  `%40microsoft.graph.conflictBehavior=fail`.
+  replaces a document; the flight rule that grants the write holds that
+  promise, refusing a request that could replace one.
 
 The grants that let these tools reach a document stay with the caller. A
 grant reads the template, the reader or writer version, and `atMost` off

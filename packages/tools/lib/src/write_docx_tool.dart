@@ -21,25 +21,19 @@ const writeDocxMostMarkdown = Text.maxLength;
 /// `write_docx`: one PUT of a new Word document to [document], by name,
 /// built by the web request driver from the model's Markdown with the
 /// writer of [writer]; the Markdown itself is never sent. The model gives
-/// the name without `.docx`, which the path adds.
+/// the name without `.docx`, which the path adds. Its description promises
+/// the write never replaces a document: the flight rule that grants it
+/// holds that promise, refusing a request that could replace one.
 ///
 /// A grant for it reads [document]'s template and [writer] off this, so
 /// the two can't drift.
 final class WriteDocxTool {
-  WriteDocxTool._(this.document, this.place, this.writer, this.namesFrom);
-
-  /// The tool, or null unless [document]'s template carries the query
-  /// option that makes the write fail when the name is taken, which is
-  /// what the description promises: Microsoft Graph's
-  /// `%40microsoft.graph.conflictBehavior=fail`.
-  static WriteDocxTool? of({
-    required WordDocumentAddress document,
-    required DocumentPlace place,
-    required DocxModuleVersion writer,
-    NameFindingSentence? namesFrom,
-  }) => document.queryOptions.any(failsWhenNameTaken.contains)
-      ? WriteDocxTool._(document, place, writer, namesFrom)
-      : null;
+  WriteDocxTool({
+    required this.document,
+    required this.place,
+    required this.writer,
+    this.namesFrom,
+  });
 
   final WordDocumentAddress document;
   final DocumentPlace place;
@@ -124,11 +118,6 @@ Expression _builtBody(DocxModuleVersion writer) {
 
 /// The field of an encoded [RequestBody] that holds its text.
 const _text = 'text';
-
-/// The query option that makes Microsoft Graph refuse a PUT to a name
-/// already taken rather than replace what is there, spelled as a path
-/// template can hold it.
-const failsWhenNameTaken = {'%40microsoft.graph.conflictBehavior=fail'};
 
 const _markdownField = 'markdown';
 final _markdown = ParameterName.of(_markdownField);
