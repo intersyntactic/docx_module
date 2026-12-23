@@ -41,6 +41,8 @@ a heading, list item or table row of its own. Breaking:
   what it escapes (it starts after the escaped character), and ends one
   character early rather than end there. A window of one character can
   still end on the backslash, so the next one skips the escaped character.
+- `DocxWindowAnswer.answers` takes a window that starts at the request's
+  offset or one after it, for an offset that parts an escape.
 - `**`, `__`, a backtick and `[x](y)` are still refused as formatting in
   `PlainDocument.parse`, escaped or not, and so are U+0085, U+2028 and
   U+2029 with the other control characters, since a block is one line.

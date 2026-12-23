@@ -1,7 +1,5 @@
-/// The rule, in one sentence, by which the reader's text and
-/// `PlainDocument.parse`'s Markdown escape a document's own characters. A
-/// tool description that hands the reader's text to a model, or takes
-/// Markdown for `writeDocx` from one, quotes it.
+/// The escaping rule in one sentence, for the descriptions of tools that
+/// show the reader's text to a model or take Markdown from one.
 const backslashEscapingSentence =
     r'A backslash before an ASCII punctuation character, as in \# or \[, '
     r"marks that character as the document's own text rather than Markdown "
@@ -57,9 +55,8 @@ bool isAsciiPunctuation(int unit) =>
     (unit >= 0x5B && unit <= 0x60) ||
     (unit >= 0x7B && unit <= 0x7E);
 
-/// Whether [unit] may end a line for a program reading the text: a line
-/// feed, carriage return, vertical tab, form feed, the file, group and
-/// record separators, next line, and the line and paragraph separators.
+/// Whether [unit] may end a line for whatever reads the text: LF to CR,
+/// the file to record separators, NEL, and the line and paragraph separators.
 bool _endsLine(int unit) =>
     (unit >= 0x0A && unit <= 0x0D) ||
     (unit >= 0x1C && unit <= 0x1E) ||
@@ -70,19 +67,15 @@ bool _endsLine(int unit) =>
 /// Every character that can end a line, as [_endsLine] has them.
 final lineEnds = RegExp('[\n\v\f\r\x1C-\x1E\x85  ]');
 
-/// A character that shows nothing: a format character, anything Unicode
-/// says may be ignored when shown (a combining grapheme joiner, a
-/// variation selector, a Hangul filler, an invisible tag), or the blank
-/// braille pattern.
+/// A character that shows nothing: a format or default-ignorable
+/// character, or the blank braille pattern.
 final _invisible = RegExp(
   r'^[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]$',
   unicode: true,
 );
 
-/// How many code units of [text] at [at] make one character that a line
-/// can start with and still look as if the next one starts it: anything
-/// `String.trim` takes away, or one that is [_invisible]. Zero for any
-/// other.
+/// How many code units at [at] make a character that `String.trim` takes
+/// away or that is [_invisible]; zero for any other.
 int _unseen(String text, int at) {
   final unit = text.codeUnitAt(at);
   if (String.fromCharCode(unit).trim().isEmpty) return 1;
@@ -100,20 +93,16 @@ int _unseen(String text, int at) {
 bool _startsMarker(String text, int at) =>
     MarkerWord.values.any((marker) => text.startsWith(marker.word, at + 1));
 
-/// Each character that can open a Markdown block (a heading, list item,
-/// table row or delimiter row, rule, setext underline, quote, HTML, code
-/// fence or link reference definition) when it is first on a line. It is
-/// escaped there whatever follows it, rather than only where some grammar
-/// would take it as structure.
+/// Each character that can open a Markdown block when it is first on a
+/// line, escaped there whatever follows it.
 const _opensBlock = '#-*+|><=_~:`[';
 
 /// An ordered list item's number; the `.` or `)` after it is escaped, since
 /// a backslash before a digit escapes nothing.
 final _numberAtLineStart = RegExp(r'[0-9]{1,9}(?=[.)])');
 
-/// [text], one block's words, escaped so that `PlainDocument.parse` reads it
-/// back as the same words and nothing in it reads as structure or a marker.
-/// With [atLineStart] false, [text] starts mid-line.
+/// [text], one block's words, escaped; with [atLineStart] false it starts
+/// mid-line.
 String escapedBodyText(String text, {bool atLineStart = true}) => escapedPieces(
   [DocumentText(text)],
   inMarker: false,
@@ -125,10 +114,8 @@ String escapedBodyText(String text, {bool atLineStart = true}) => escapedPieces(
 String escapedMarkerText(String text) =>
     escapedPieces([DocumentText(text)], inMarker: true, atLineStart: false);
 
-/// [pieces] joined, the document's words escaped in one pass: every `[`; a
-/// `\` before punctuation or a line end (with [inMarker], every `\` and
-/// `]`); a `!` just before a marker and a `:` or `(` just after one; and
-/// a line's first character, past any [_unseen] ones, that opens a block.
+/// [pieces] joined, with the document's words escaped and the markers as
+/// they are, in one pass, as the CHANGELOG for 0.4.0 lists.
 String escapedPieces(
   List<TextPiece> pieces, {
   required bool inMarker,

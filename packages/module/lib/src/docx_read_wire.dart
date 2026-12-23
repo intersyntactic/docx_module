@@ -106,12 +106,14 @@ final class DocxWindowAnswer extends DocxReadAnswer {
   final int total;
 
   /// Whether this is a window [request] could have been answered with:
-  /// starting at its offset (or at [total], when the offset is past it),
+  /// starting at its offset (or at [total], when the offset is past it), or
+  /// one after it when the offset parts an escape from what it escapes,
   /// ending where its text ends, no longer than it asked for, and inside
   /// the text.
   bool answers(DocxReadRequest request) {
     final characters = text.runes.length;
-    return start == (request.offset < total ? request.offset : total) &&
+    final asked = request.offset < total ? request.offset : total;
+    return (start == asked || start == asked + 1) &&
         end == start + characters &&
         characters <= request.maxChars &&
         end <= total;

@@ -429,6 +429,45 @@ void main() {
       expect(seen.join(), isNot(contains(RegExp(r'(^|[^\\])\[comment'))));
     });
 
+    test('every window the reader makes answers the request it was made '
+        'for', () {
+      for (var seed = 0; seed < 50; seed++) {
+        final escaped = escapedBodyText(_hostileText(Random(seed)));
+        for (var offset = 0; offset <= escaped.length + 1; offset++) {
+          for (final maxChars in [1, 2, 3, 7]) {
+            final request = DocxReadRequest.of(
+              length: 1,
+              offset: offset,
+              maxChars: maxChars,
+            )!;
+            final window = TextWindow.of(
+              escaped,
+              offset: offset,
+              maxChars: maxChars,
+            );
+            expect(
+              DocxWindowAnswer.of(window).answers(request),
+              isTrue,
+              reason: '$escaped at $offset, $maxChars',
+            );
+          }
+        }
+      }
+    });
+
+    test('a window two past the offset answers no request', () {
+      final request = DocxReadRequest.of(length: 1, offset: 2, maxChars: 5)!;
+      expect(
+        const DocxWindowAnswer(
+          text: 'cd',
+          start: 4,
+          end: 6,
+          total: 9,
+        ).answers(request),
+        isFalse,
+      );
+    });
+
     test('every window of escaped text holds no marker of its own', () {
       for (var seed = 0; seed < 50; seed++) {
         final escaped = escapedBodyText(_hostileText(Random(seed)));

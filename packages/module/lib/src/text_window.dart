@@ -14,9 +14,8 @@ final class TextWindow {
   /// [offset] past the end gives an empty window at the end, so a reader
   /// can see where the text stops.
   ///
-  /// A window never starts between an escaping backslash and what it
-  /// escapes: it starts after the escaped character, and ends one early
-  /// rather than end there when it is more than one character long.
+  /// It never starts or ends between an escape and what it escapes, but
+  /// starts after it, so its start may be one past [offset].
   factory TextWindow.of(
     String whole, {
     required int offset,

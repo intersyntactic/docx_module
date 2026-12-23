@@ -97,12 +97,9 @@ enum WordPart {
 /// that names it and its handle: `[comment c1 by Priya Raman]`,
 /// `[deleted d1 by Marcus Bell]`, `[inserted i1 by Marcus Bell: approved]`,
 /// `[equation eq1]`, `[image im1: <alt text>]`, `[chart ch1]`. An author
-/// name or alt text in a marker is on one line, with `\` and `]` escaped as
-/// `\\` and `\]`. Inserted text has them escaped too; a marker inside an
-/// insertion keeps its own `]`.
-///
-/// The document's own text is escaped as [backslashEscapingSentence] says,
-/// so none of it reads as a marker or as structure.
+/// name or alt text in a marker is on one line. The document's own text is
+/// escaped as [backslashEscapingSentence] says, and inside a marker every
+/// `\` and `]` too; a marker inside an insertion keeps its own `]`.
 ///
 /// Left out: hidden text, field instructions, a table of contents,
 /// formatting, and the second copy of anything Word stores twice.
