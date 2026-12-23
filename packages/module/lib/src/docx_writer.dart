@@ -8,7 +8,7 @@ import 'plain_document.dart';
 /// The version of the writer, which with the document fixes the bytes:
 /// the same [PlainDocument] and the same version always give the same file.
 /// It moves with the package version.
-const docxWriterVersion = '0.3.0';
+const docxWriterVersion = '0.4.0';
 
 /// The most a written `.docx` may be.
 const maxWrittenBytes = 16 << 20;

@@ -1,5 +1,6 @@
 import 'package:xml/xml.dart';
 
+import 'body_text_escaping.dart';
 import 'document_part_handle.dart';
 import 'word_numbering.dart';
 import 'word_styles.dart';
@@ -25,13 +26,59 @@ final class _Field {
 final _tableOfContents = RegExp(r'^\s*TOC\b');
 final _whitespaceRun = RegExp(r'\s+');
 
-/// [text] with `\` and `]` escaped, so a marker around it ends at its first
-/// unescaped `]`.
-String _escaped(String text) =>
-    text.replaceAll(r'\', r'\\').replaceAll(']', r'\]');
+/// [text] as it sits inside a marker: on one line, and escaped.
+String _inMarker(String text) =>
+    escapedMarkerText(text.replaceAll(_whitespaceRun, ' '));
 
-/// [text] as it sits inside a marker: on one line, and [_escaped].
-String _inMarker(String text) => _escaped(text.replaceAll(_whitespaceRun, ' '));
+/// The words of a paragraph or a marker as they are read: the document's own
+/// text, escaped as a whole once it is all in, and the reader's markers
+/// between it, written as they are. Escaping the text as a whole catches a
+/// marker or a heading spelled across several runs.
+final class _Words {
+  _Words({required this.inMarker});
+
+  /// Whether the words sit inside a marker, where every `\` and `]` is
+  /// escaped.
+  final bool inMarker;
+
+  final _out = StringBuffer();
+  final _text = StringBuffer();
+
+  bool get isEmpty => _out.isEmpty && _text.isEmpty;
+
+  /// Some of the document's own text.
+  void text(String text) => _text.write(text);
+
+  /// One of the reader's markers.
+  void marker(String marker) {
+    _flush();
+    _out.write(marker);
+  }
+
+  void _flush() {
+    if (_text.isEmpty) return;
+    final text = _text.toString();
+    _text.clear();
+    _out.write(
+      inMarker
+          ? escapedMarkerText(text)
+          : escapedBodyText(text, atLineStart: _atLineStart),
+    );
+  }
+
+  /// Whether what is written so far ends at the start of a line, past any
+  /// spaces.
+  bool get _atLineStart {
+    final written = _out.toString();
+    return written.substring(written.lastIndexOf('\n') + 1).trim().isEmpty;
+  }
+
+  @override
+  String toString() {
+    _flush();
+    return _out.toString();
+  }
+}
 
 /// The two kinds of note, each with the marker its labels start with.
 enum WordNote {
@@ -75,6 +122,9 @@ enum WordPart {
 /// name or alt text in a marker is on one line, with `\` and `]` escaped as
 /// `\\` and `\]`. Inserted text has them escaped too; a marker inside an
 /// insertion keeps its own `]`.
+///
+/// The document's own text is escaped as [backslashEscapingSentence] says,
+/// so none of it reads as a marker or as structure.
 ///
 /// Left out: hidden text, field instructions, a table of contents,
 /// formatting, and the second copy of anything Word stores twice.
@@ -267,13 +317,15 @@ final class WordText {
     // Counted even when the paragraph turns out empty, as Word counts it.
     final label = listId == null ? null : numbering.next(listId, level);
 
-    final words = StringBuffer();
+    final words = _Words(inMarker: false);
     final inside = <_Block>[];
     for (final child in paragraph.childElements) {
       _inline(child, words, inside);
     }
     final text = words.toString().trim();
-    final numbered = label == null || label.isEmpty ? '' : '$label ';
+    final numbered = label == null || label.isEmpty
+        ? ''
+        : '${escapedBodyText(label, atLineStart: false)} ';
     return [
       if (text.isNotEmpty)
         if (outline != null && outline < 9)
@@ -334,17 +386,11 @@ final class WordText {
   }
 
   /// Writes what [e] shows to [words]; paragraphs inside it, in a text box,
-  /// go to [inside], to follow the paragraph they sit in. Inside a tracked
-  /// insertion's marker, [inMarker] is true and text is [_escaped].
-  void _inline(
-    XmlElement e,
-    StringBuffer words,
-    List<_Block> inside, {
-    bool inMarker = false,
-  }) {
+  /// go to [inside], to follow the paragraph they sit in.
+  void _inline(XmlElement e, _Words words, List<_Block> inside) {
     void children() {
       for (final child in e.childElements) {
-        _inline(child, words, inside, inMarker: inMarker);
+        _inline(child, words, inside);
       }
     }
 
@@ -357,44 +403,44 @@ final class WordText {
         if (!hidden) children();
       case WordRole.text:
         if (_visible) {
-          words.write(inMarker ? _escaped(e.innerText) : e.innerText);
+          words.text(e.innerText);
         }
       case WordRole.tab:
-        if (_visible) words.write('\t');
+        if (_visible) words.text('\t');
       case WordRole.lineBreak:
-        if (_visible) words.write('\n');
+        if (_visible) words.text('\n');
       case WordRole.nonBreakingHyphen:
-        if (_visible) words.write('-');
+        if (_visible) words.text('-');
       case WordRole.inserted:
-        final inserted = StringBuffer();
+        final inserted = _Words(inMarker: true);
         for (final child in e.childElements) {
-          _inline(child, inserted, inside, inMarker: true);
+          _inline(child, inserted, inside);
         }
-        if (inserted.isNotEmpty) {
+        if (!inserted.isEmpty) {
           final handle = _next(.insertion, e);
-          words.write(
+          words.marker(
             '[inserted $handle${_by(e.wordAttribute('author'))}: $inserted]',
           );
         }
       case WordRole.deleted:
         if (_visible) {
           final handle = _next(.deletion, e);
-          words.write('[deleted $handle${_by(e.wordAttribute('author'))}]');
+          words.marker('[deleted $handle${_by(e.wordAttribute('author'))}]');
         }
       case WordRole.commentReference:
         if (_visible) {
           final handle = _next(.comment, e);
           final author = commentAuthors[e.wordAttribute('id')];
-          words.write('[comment $handle${_by(author)}]');
+          words.marker('[comment $handle${_by(author)}]');
         }
       case WordRole.equation:
-        if (_visible) words.write('[equation ${_next(.equation, e)}]');
+        if (_visible) words.marker('[equation ${_next(.equation, e)}]');
       case WordRole.drawing:
         switch (e.descendantNamed('graphicData')?.getAttribute('uri')) {
           case final uri? when uri.endsWith('/picture'):
             _image(e, words);
           case final uri? when uri.endsWith('/chart'):
-            if (_visible) words.write('[chart ${_next(.chart, e)}]');
+            if (_visible) words.marker('[chart ${_next(.chart, e)}]');
           default:
             // A shape, text box, canvas or group: read for the words and
             // pictures it holds.
@@ -409,9 +455,9 @@ final class WordText {
           field.instruction.write(e.innerText);
         }
       case WordRole.footnoteReference:
-        if (_visible) words.write(_reference(WordNote.footnote, e));
+        if (_visible) words.marker(_reference(WordNote.footnote, e));
       case WordRole.endnoteReference:
-        if (_visible) words.write(_reference(WordNote.endnote, e));
+        if (_visible) words.marker(_reference(WordNote.endnote, e));
       case WordRole.textBox:
         inside.addAll(_blocks(e));
       case WordRole.paragraph:
@@ -420,7 +466,7 @@ final class WordText {
         inside.addAll(_table(e));
       case WordRole.alternatives:
         if (e.childElements.firstOrNull case final first?) {
-          _inline(first, words, inside, inMarker: inMarker);
+          _inline(first, words, inside);
         }
       case WordRole.properties || WordRole.removed:
         break;
@@ -429,10 +475,10 @@ final class WordText {
     }
   }
 
-  void _image(XmlElement e, StringBuffer words) {
+  void _image(XmlElement e, _Words words) {
     if (!_visible) return;
     final handle = _next(.image, e);
-    words.write(switch (imageLabels(e).altText) {
+    words.marker(switch (imageLabels(e).altText) {
       // part() keeps the alt text as written.
       final alt? => '[image $handle: ${_inMarker(alt)}]',
       null => '[image $handle]',

@@ -7,6 +7,7 @@
 /// process and runs on every Flutter target.
 library;
 
+export 'src/body_text_escaping.dart' show backslashEscapingSentence;
 export 'src/docx_read_wire.dart';
 export 'src/docx_refusal.dart';
 export 'src/docx_writer.dart';

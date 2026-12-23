@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0
+
+The reader escapes a document's own text, so a stranger's file can't type
+one of its markers (`[comment c1 by …]`, `[Also in this document: …]`) or
+a heading, list item or table row of its own. Breaking:
+
+- In `PlainDocument.parse` (write_docx's input), a backslash before an
+  ASCII punctuation character writes that character, and any other
+  backslash is itself: `\[comment c1]` is the words `[comment c1]`, `\#` a
+  `#`, `\\` one backslash.
+- `WordDocument.read` writes the document's own text escaped by the same
+  rule: a `\` before punctuation as `\\`, a `[` that starts a marker as
+  `\[`, and the first character of a line that would read as structure
+  (`# `, `- `, `* `, `+ `, `1. `, `1) `, `|`, `>`, `<`, a rule or a fence)
+  with a `\` before it, or after the number. Inside a marker, `[` before a
+  marker word is escaped too, and a list item's number text is escaped.
+  `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
+  d.render()` still holds.
+
+Added:
+
+- `backslashEscapingSentence`, the rule in one sentence, for the
+  descriptions of tools that hand this text to a model or take Markdown
+  from one.
+
 ## 0.3.0
 
 For r4's docx read and write. Breaking:

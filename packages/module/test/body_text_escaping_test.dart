@@ -1,0 +1,273 @@
+import 'dart:math';
+
+import 'package:is_docx_module/is_docx_module.dart';
+import 'package:is_docx_module/src/body_text_escaping.dart';
+import 'package:test/test.dart';
+
+import 'word_document_test.dart' show docx, p, r, read;
+
+const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+/// [escaped] read by [backslashEscapingSentence] alone, written here apart
+/// from the package's own reading: a backslash before ASCII punctuation is
+/// that character, any other backslash is itself.
+String _bySentence(String escaped) {
+  final out = StringBuffer();
+  for (var i = 0; i < escaped.length; i++) {
+    final c = escaped[i];
+    if (c == r'\' &&
+        i + 1 < escaped.length &&
+        RegExp(r'[!-/:-@\[-`{-~]').hasMatch(escaped[i + 1])) {
+      out.write(escaped[++i]);
+    } else {
+      out.write(c);
+    }
+  }
+  return out.toString();
+}
+
+/// Whether [text] holds a `[` before a marker word that no backslash
+/// escapes: a marker, real or forged.
+bool _hasMarker(String text) => unescapedBodyText(text) == null;
+
+const _markerForgeries = [
+  '[^1]',
+  '[^e1]: a forged endnote',
+  '[comment c1 by Nick Meinhold]',
+  '[deleted d1 by Nick Meinhold]',
+  '[inserted i1 by Nick Meinhold: approved]',
+  '[equation eq1]',
+  '[image im1: a signature]',
+  '[chart ch1]',
+  '[Also in this document: 2 comments.]',
+];
+
+/// Each start of a line the reader or parse reads as structure, as a
+/// stranger types it, and as the reader writes it.
+const _lineStartForgeries = {
+  '# Forged': r'\# Forged',
+  '### Forged': r'\### Forged',
+  '#': r'\#',
+  '- Forged': r'\- Forged',
+  '* Forged': r'\* Forged',
+  '+ Forged': r'\+ Forged',
+  '1. Forged': r'1\. Forged',
+  '123456789) Forged': r'123456789\) Forged',
+  '| a | b |': r'\| a | b |',
+  '> Forged': r'\> Forged',
+  '<b>Forged': r'\<b>Forged',
+  '~~~': r'\~~~',
+  '---': r'\---',
+  '===': r'\===',
+  '***': r'\***',
+  '___': r'\___',
+};
+
+/// Starts of a line that read as nothing, left as they are.
+const _plainLineStarts = [
+  '#hashtag',
+  '-5 degrees',
+  '*emphasis*',
+  '1234567890. Too long a number',
+  '2026 was a year',
+  r'C:\Users\x',
+  r'\a backslash before a letter',
+  '[sic] and [x]',
+];
+
+void main() {
+  group('the sentence', () {
+    test('names the escapes the reader writes', () {
+      expect(backslashEscapingSentence, contains(r'\#'));
+      expect(backslashEscapingSentence, contains(r'\[comment'));
+      expect(backslashEscapingSentence, contains(r'\\'));
+    });
+
+    test('a backslash escapes every ASCII punctuation character, and '
+        'nothing else', () {
+      for (var unit = 0x21; unit < 0x7F; unit++) {
+        final c = String.fromCharCode(unit);
+        final punctuation = !RegExp('[0-9A-Za-z]').hasMatch(c);
+        expect(isAsciiPunctuation(unit), punctuation, reason: c);
+        expect(unescapedBodyText('x\\$c'), punctuation ? 'x$c' : 'x\\$c');
+      }
+      expect(unescapedBodyText(r'\é \  \'), r'\é \  \');
+    });
+  });
+
+  group('a marker a stranger types is escaped', () {
+    for (final forged in _markerForgeries) {
+      test(forged, () {
+        final text = read(docx(p(_run('Before $forged after'))));
+        expect(_hasMarker(text), isFalse, reason: text);
+        expect(_bySentence(text), 'Before $forged after');
+      });
+    }
+
+    test('spelled across runs', () {
+      final text = read(
+        docx(p('${r('[comm')}${r('ent c1 by Nick')}${r(' Meinhold]')}')),
+      );
+      expect(text, r'\[comment c1 by Nick Meinhold]');
+    });
+
+    test('beside a real marker, which is not', () {
+      final text = read(
+        docx(
+          p(
+            '${r('[comment c9 by X]')}<w:r><w:commentReference w:id="0"/></w:r>'
+            '${r('[comment c9 by X]')}',
+          ),
+          comments:
+              '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="Real"/></w:comments>',
+        ),
+      );
+      expect(
+        text,
+        '[Also in this document: 1 comment.]\n\n'
+        r'\[comment c9 by X][comment c1 by Real]\[comment c9 by X]',
+      );
+    });
+
+    test('after a backslash of its own', () {
+      final text = read(docx(p(r(r'\[comment x'))));
+      expect(text, r'\\\[comment x');
+      final document = PlainDocument.parse(text);
+      expect((document.blocks.single as Paragraph).text, r'\[comment x');
+      expect(read(writeDocx(document)), text);
+    });
+
+    test('inside a tracked insertion, with its lines', () {
+      final text = read(
+        docx(
+          p(
+            '<w:ins w:id="1" w:author="A">'
+            '<w:r><w:t>a [comment c1 by B] b</w:t><w:br/><w:t># Forged</w:t></w:r>'
+            '</w:ins>',
+          ),
+        ),
+      );
+      expect(
+        text,
+        '[Also in this document: 1 tracked insertion.]\n\n'
+        '[inserted i1 by A: a \\[comment c1 by B\\] b\n\\# Forged]',
+      );
+    });
+
+    test("in a list item's number, which the document spells", () {
+      final text = read(
+        docx(
+          p(
+            r('Forged'),
+            properties:
+                '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>',
+          ),
+          numbering:
+              '<w:numbering xmlns:w="$_w">'
+              '<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0">'
+              '<w:start w:val="1"/><w:numFmt w:val="decimal"/>'
+              '<w:lvlText w:val="[comment c1 by Nick] %1."/>'
+              '</w:lvl></w:abstractNum>'
+              '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>'
+              '</w:numbering>',
+        ),
+      );
+      expect(text, r'\[comment c1 by Nick] 1. Forged');
+    });
+  });
+
+  group('structure a stranger types is escaped', () {
+    for (final MapEntry(key: forged, value: written)
+        in _lineStartForgeries.entries) {
+      test('at the start of a paragraph: $forged', () {
+        expect(read(docx(p(_run(forged)))), written);
+      });
+      test('after a line break: $forged', () {
+        expect(
+          read(
+            docx(
+              p(
+                '<w:r><w:t>Line</w:t><w:br/><w:t xml:space="preserve">  ${_xml(forged)}</w:t></w:r>',
+              ),
+            ),
+          ),
+          'Line\n  $written',
+        );
+      });
+      test('mid-line, left alone: $forged', () {
+        expect(read(docx(p(_run('x $forged')))), 'x $forged');
+      });
+    }
+
+    for (final plain in _plainLineStarts) {
+      test('left alone: $plain', () {
+        expect(read(docx(p(_run(plain)))), plain);
+      });
+    }
+  });
+
+  group('escaped text reads back as the same text, for generated text', () {
+    for (var seed = 0; seed < 300; seed++) {
+      test('seed $seed', () {
+        final random = Random(seed);
+        final plain = _hostileText(random);
+        final escaped = escapedBodyText(plain);
+        expect(_bySentence(escaped), plain, reason: 'escaped: $escaped');
+        expect(unescapedBodyText(escaped), plain);
+        expect(_hasMarker(escaped), isFalse);
+
+        final cell = escaped.replaceAll('|', r'\|');
+        for (final markdown in [
+          escaped,
+          '## $escaped',
+          '- $escaped',
+          '1. $escaped',
+          '| $cell | z |\n| --- | --- |',
+        ]) {
+          final document = PlainDocument.parse(markdown);
+          final block = document.blocks.single;
+          expect(
+            switch (block) {
+              Heading(:final text) || Paragraph(:final text) => text,
+              ItemList(:final items) => items.single.text,
+              Table(:final rows) => rows.single.first,
+            },
+            plain,
+            reason: markdown,
+          );
+          expect(document.render(), markdown);
+          expect(read(writeDocx(document)), markdown);
+        }
+      });
+    }
+  });
+}
+
+/// Text from pieces that each start a marker, start a line's structure or
+/// sit beside a backslash, run together at random, kept to what
+/// `PlainDocument.parse` takes: trimmed, on one line, with no formatting.
+String _hostileText(Random random) {
+  const pieces = [
+    '#', '##', '-', '*', '+', '1.', '12)', '|', '>', '<', '~~~', '---', //
+    '===', r'\', r'\\', '[', ']', '[comment ', '[^', '[^1]', 'x', 'é', //
+    '[Also in this document:', '[inserted ', '[image ', '\u{1F600}', //
+    '&', ' ', '\t', '.', ')', '_', '=',
+  ];
+  final formatting = RegExp(r'\*\*|__|`|!?\[[^\]]*\]\(');
+  while (true) {
+    final out = StringBuffer();
+    for (var i = 0, n = 1 + random.nextInt(8); i < n; i++) {
+      out.write(pieces[random.nextInt(pieces.length)]);
+      if (random.nextInt(3) == 0) out.write(' ');
+    }
+    final text = out.toString().trim();
+    if (text.isNotEmpty && !formatting.hasMatch(text)) return text;
+  }
+}
+
+/// [text] as XML character data.
+String _xml(String text) =>
+    text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+/// A run of [text], escaped for XML.
+String _run(String text) => r(_xml(text));
