@@ -50,7 +50,8 @@ final class _Words {
   void text(String text) => _pieces.add(DocumentText(text));
 
   /// One of the reader's markers.
-  void marker(String marker) => _pieces.add(ReaderMarker(marker));
+  void marker(MarkerWord word, String rest) =>
+      _pieces.add(ReaderMarker(word, rest));
 
   @override
   String toString() =>
@@ -190,13 +191,14 @@ final class WordText {
     WordNote.endnote => _endnoteNumbers,
   };
 
-  /// The note's label, such as `[^2]`, numbering it if it is new.
-  String _reference(WordNote kind, XmlElement reference) {
+  /// What follows `[^` in the note's label, such as `2]` for `[^2]`,
+  /// numbering it if it is new; null for a reference with no id.
+  String? _reference(WordNote kind, XmlElement reference) {
     final id = reference.wordAttribute('id');
-    if (id == null) return '';
+    if (id == null) return null;
     final numbers = _numbers(kind);
     final number = numbers.putIfAbsent(id, () => numbers.length + 1);
-    return '${MarkerWord.note.opening}${kind.marker}$number]';
+    return '${kind.marker}$number]';
   }
 
   /// Read before [notes], which numbers the notes from the references here.
@@ -411,25 +413,27 @@ final class WordText {
         if (!inserted.isEmpty) {
           final handle = _next(.insertion, e);
           words.marker(
-            '${MarkerWord.inserted.opening}$handle${_by(e.wordAttribute('author'))}: $inserted]',
+            MarkerWord.inserted,
+            '$handle${_by(e.wordAttribute('author'))}: $inserted]',
           );
         }
       case WordRole.deleted:
         if (_visible) {
           final handle = _next(.deletion, e);
           words.marker(
-            '${MarkerWord.deleted.opening}$handle${_by(e.wordAttribute('author'))}]',
+            MarkerWord.deleted,
+            '$handle${_by(e.wordAttribute('author'))}]',
           );
         }
       case WordRole.commentReference:
         if (_visible) {
           final handle = _next(.comment, e);
           final author = commentAuthors[e.wordAttribute('id')];
-          words.marker('${MarkerWord.comment.opening}$handle${_by(author)}]');
+          words.marker(MarkerWord.comment, '$handle${_by(author)}]');
         }
       case WordRole.equation:
         if (_visible) {
-          words.marker('${MarkerWord.equation.opening}${_next(.equation, e)}]');
+          words.marker(MarkerWord.equation, '${_next(.equation, e)}]');
         }
       case WordRole.drawing:
         switch (e.descendantNamed('graphicData')?.getAttribute('uri')) {
@@ -437,7 +441,7 @@ final class WordText {
             _image(e, words);
           case final uri? when uri.endsWith('/chart'):
             if (_visible) {
-              words.marker('${MarkerWord.chart.opening}${_next(.chart, e)}]');
+              words.marker(MarkerWord.chart, '${_next(.chart, e)}]');
             }
           default:
             // A shape, text box, canvas or group: read for the words and
@@ -453,9 +457,17 @@ final class WordText {
           field.instruction.write(e.innerText);
         }
       case WordRole.footnoteReference:
-        if (_visible) words.marker(_reference(WordNote.footnote, e));
+        if (_visible) {
+          if (_reference(WordNote.footnote, e) case final rest?) {
+            words.marker(MarkerWord.note, rest);
+          }
+        }
       case WordRole.endnoteReference:
-        if (_visible) words.marker(_reference(WordNote.endnote, e));
+        if (_visible) {
+          if (_reference(WordNote.endnote, e) case final rest?) {
+            words.marker(MarkerWord.note, rest);
+          }
+        }
       case WordRole.textBox:
         inside.addAll(_blocks(e));
       case WordRole.paragraph:
@@ -476,10 +488,10 @@ final class WordText {
   void _image(XmlElement e, _Words words) {
     if (!_visible) return;
     final handle = _next(.image, e);
-    words.marker(switch (imageLabels(e).altText) {
+    words.marker(MarkerWord.image, switch (imageLabels(e).altText) {
       // part() keeps the alt text as written.
-      final alt? => '${MarkerWord.image.opening}$handle: ${_inMarker(alt)}]',
-      null => '${MarkerWord.image.opening}$handle]',
+      final alt? => '$handle: ${_inMarker(alt)}]',
+      null => '$handle]',
     });
   }
 

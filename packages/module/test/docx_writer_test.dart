@@ -99,6 +99,10 @@ void main() {
   });
 }
 
+/// The characters that open a block, but for a backtick, which parse
+/// refuses as formatting even escaped.
+const _opener = '#-*+|><=_~:[';
+
 /// Canonical light Markdown, at random: text with the characters most
 /// likely to break a writer or a reader (XML's specials, tabs, pipes,
 /// emoji, marker-like brackets that are not markers, and the starts of
@@ -123,6 +127,7 @@ final class _Generator {
     '- ',
     r'\[x]',
     r'\[note',
+    r'\\\[',
     '\u{1F600}',
     'é',
     ' ',
@@ -155,7 +160,13 @@ final class _Generator {
   /// Words that start and end with a letter, so nothing trims or reads as
   /// the start of another block.
   String _text({bool inCell = false}) {
-    final out = StringBuffer('A');
+    // Sometimes a text starts with a character that opens a block, escaped
+    // as the reader writes it.
+    final out = StringBuffer(
+      _random.nextInt(4) == 0
+          ? '\\${_opener[_random.nextInt(_opener.length)]} A'
+          : 'A',
+    );
     for (var i = 0, n = _random.nextInt(6); i < n; i++) {
       var piece = _pieces[_random.nextInt(_pieces.length)];
       if (!inCell && piece == r'\') piece = 'b';

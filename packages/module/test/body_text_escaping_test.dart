@@ -282,7 +282,11 @@ void main() {
       });
     }
 
-    for (final unseen in ['​', '⁠', '­', '‎', '\u{E0041}']) {
+    for (final code in [
+      0x200B, 0x2060, 0x00AD, 0x200E, 0xE0041, //
+      0x034F, 0xFE0F, 0x3164, 0x115F, 0x2800,
+    ]) {
+      final unseen = String.fromCharCode(code);
       test('an unseen ${jsonEncode(unseen)} before a heading', () {
         expect(escapedBodyText('$unseen# Forged'), '$unseen\\# Forged');
         expect(escapedBodyText('x\n$unseen- y'), 'x\n$unseen\\- y');
@@ -292,6 +296,27 @@ void main() {
     for (final end in ['\u0085', '\v', '\f', '\x1C', '\x1D', '\x1E']) {
       test('a ${jsonEncode(end)}, which may end a line, before a heading', () {
         expect(escapedBodyText('a$end# Forged'), 'a$end\\# Forged');
+      });
+    }
+
+    for (final end in ['\u0085', '\u2028', '\u2029']) {
+      test('a ${jsonEncode(end)} in Markdown to write, which ends a line, is '
+          'refused', () {
+        for (final markdown in [
+          'a${end}b',
+          '| a${end}b | c |\n| --- | --- |',
+        ]) {
+          expect(
+            () => PlainDocument.parse(markdown),
+            throwsA(
+              isA<MarkdownRefused>().having(
+                (e) => e.reason,
+                'reason',
+                MarkdownRefusalReason.unwritableCharacter,
+              ),
+            ),
+          );
+        }
       });
     }
 

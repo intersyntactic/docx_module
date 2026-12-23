@@ -21,8 +21,10 @@ a heading, list item or table row of its own. Breaking:
   runs or around a marker gets past, and a backslash just before a marker
   is doubled. A line starts after a line feed, carriage return, vertical
   tab, form feed, U+001C to U+001E, U+0085, U+2028 or U+2029, past anything
-  `String.trim` takes away and any format character (a zero-width space,
-  a word joiner, an invisible tag). A list item's number text, which the
+  `String.trim` takes away and any character that shows nothing: a format
+  character (a zero-width space, a word joiner, an invisible tag), anything
+  Unicode says may be ignored (a combining grapheme joiner, a variation
+  selector, a Hangul filler), or the blank braille pattern. A list item's number text, which the
   file spells, is escaped as the start of its line unless it starts with
   a digit.
   `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
@@ -37,7 +39,14 @@ a heading, list item or table row of its own. Breaking:
   character early rather than end there. A window of one character can
   still end on the backslash, so the next one skips the escaped character.
 - `**`, `__`, a backtick and `[x](y)` are still refused as formatting in
-  `PlainDocument.parse`, escaped or not.
+  `PlainDocument.parse`, escaped or not, and so are U+0085, U+2028 and
+  U+2029 with the other control characters, since a block is one line.
+- Only an ASCII `[` can start one of the reader's markers. A look-alike
+  bracket, such as a fullwidth `［`, is the document's own text and is left
+  as it is, since a backslash escapes only ASCII punctuation.
+- Two line breaks in a paragraph, then four spaces, read in Markdown as an
+  indented code block. The first character after the spaces is still
+  escaped, and markers are escaped anywhere, so it forges neither.
 
 Added:
 

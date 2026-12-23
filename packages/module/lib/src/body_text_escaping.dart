@@ -42,7 +42,11 @@ final class DocumentText extends TextPiece {
 
 /// One of the reader's markers, written as it is.
 final class ReaderMarker extends TextPiece {
-  const ReaderMarker(super.text);
+  const ReaderMarker._(super.text);
+
+  /// The marker that [word] opens, with [rest] after the word: `[`, the
+  /// word, then [rest], which the reader builds and ends with `]`.
+  ReaderMarker(MarkerWord word, String rest) : this._('${word.opening}$rest');
 }
 
 /// Whether [unit] is an ASCII punctuation character, which a backslash
@@ -66,12 +70,19 @@ bool _endsLine(int unit) =>
 /// Every character that can end a line, as [_endsLine] has them.
 final lineEnds = RegExp('[\n\v\f\r\x1C-\x1E\x85  ]');
 
-final _format = RegExp(r'^\p{Cf}$', unicode: true);
+/// A character that shows nothing: a format character, anything Unicode
+/// says may be ignored when shown (a combining grapheme joiner, a
+/// variation selector, a Hangul filler, an invisible tag), or the blank
+/// braille pattern.
+final _invisible = RegExp(
+  r'^[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]$',
+  unicode: true,
+);
 
 /// How many code units of [text] at [at] make one character that a line
 /// can start with and still look as if the next one starts it: anything
-/// `String.trim` takes away, or a format character such as a zero-width
-/// space, a word joiner or an invisible tag. Zero for any other.
+/// `String.trim` takes away, or one that is [_invisible]. Zero for any
+/// other.
 int _unseen(String text, int at) {
   final unit = text.codeUnitAt(at);
   if (String.fromCharCode(unit).trim().isEmpty) return 1;
@@ -82,7 +93,7 @@ int _unseen(String text, int at) {
       text.codeUnitAt(at + 1) >= 0xDC00 &&
       text.codeUnitAt(at + 1) <= 0xDFFF;
   final character = pair ? text.substring(at, at + 2) : text[at];
-  return _format.hasMatch(character) ? character.length : 0;
+  return _invisible.hasMatch(character) ? character.length : 0;
 }
 
 /// Whether a [MarkerWord] follows the `[` at [at] in [text].

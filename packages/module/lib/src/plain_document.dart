@@ -44,7 +44,8 @@ enum MarkdownRefusalReason {
   /// A heading, list item or paragraph with no words.
   emptyText,
 
-  /// A control character other than a tab, a lone surrogate or a
+  /// A control character other than a tab, a line or paragraph separator
+  /// or next line (a block is one line), a lone surrogate or a
   /// noncharacter.
   unwritableCharacter,
 
@@ -209,7 +210,7 @@ final class PlainDocument {
 final _listItem = RegExp(r'^( *)([-*+]|[0-9]{1,9}[.)]) (.*)$');
 final _heading = RegExp(r'^(#+)(?: (.*)|$)');
 final _rule = RegExp(r'^(=+|-{3,}|\*{3,}|_{3,})\s*$');
-final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F]');
+final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F\u0085\u2028\u2029]');
 final _formatting = RegExp(r'\*\*|__|`|!?\[[^\]]*\]\(');
 final _separatorCell = RegExp(r'^:?-+:?$');
 

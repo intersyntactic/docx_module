@@ -161,7 +161,7 @@ final class WordNumbering {
       _Format.lowerLetter ||
       _Format.upperLetter ||
       _Format.lowerRoman ||
-      _Format.upperRoman => Numbered.of(
+      _Format.upperRoman => Numbered.parse(
         current.label.replaceAllMapped(_placeholder, (match) {
           final index = int.parse(match[1]!) - 1;
           final other = levels[index];
@@ -191,7 +191,7 @@ final class Numbered extends ListLabel {
 
   /// [text] as a number's label, or null when it is empty, which shows no
   /// number.
-  static Numbered? of(String text) => text.isEmpty ? null : Numbered._(text);
+  static Numbered? parse(String text) => text.isEmpty ? null : Numbered._(text);
 
   final String text;
 }
