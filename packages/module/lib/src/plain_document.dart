@@ -2,12 +2,18 @@ import 'package:checked_json/checked_json.dart' show isInterchangeText;
 
 import 'body_text_escaping.dart';
 
-/// Why Markdown was refused as a [PlainDocument]. A closed set, so the
-/// reason can go back to the model that wrote the Markdown with no text of
-/// its own in it beyond a line number.
+/// Why Markdown was refused as a document to write: by
+/// [PlainDocument.parse], or, as [documentTooLarge], by
+/// `buildDocxFromMarkdown` once parsed. A closed set, so the reason can go
+/// back to the model that wrote the Markdown with no text of its own in it
+/// beyond a line number.
 enum MarkdownRefusalReason {
   /// More than [PlainDocument.maxMarkdownChars] characters.
   tooLarge,
+
+  /// A document whose `.docx` would be more than `maxWrittenBytes`. Only
+  /// `buildDocxFromMarkdown` gives this, never [PlainDocument.parse].
+  documentTooLarge,
 
   /// No blocks at all.
   empty,
@@ -211,7 +217,10 @@ final _listItem = RegExp(r'^( *)([-*+]|[0-9]{1,9}[.)]) (.*)$');
 final _heading = RegExp(r'^(#+)(?: (.*)|$)');
 final _rule = RegExp(r'^(=+|-{3,}|\*{3,}|_{3,})\s*$');
 final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F\u0085\u2028\u2029]');
-final _formatting = RegExp(r'\*\*|__|`|!?\[[^\]]*\]\(');
+
+/// Bold, code, or a link or an image: a `[` whose `](` follows with no
+/// bracket between, so the scan from each `[` stops at the next bracket.
+final _formatting = RegExp(r'\*\*|__|`|!?\[[^\[\]]*\]\(');
 final _separatorCell = RegExp(r'^:?-+:?$');
 
 /// One block of a [PlainDocument].

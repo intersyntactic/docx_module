@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.5.0
+
+For writing a Word document from a model's Markdown in a program that
+holds secrets, and naming this package's programs to a release vocabulary.
+Breaking:
+
+- `buildDocxFromMarkdown(markdown)` returns a `DocxBuild`: `DocxBuilt` with
+  the bytes, or `DocxBuildRefused` with a `MarkdownRefusalReason` and a
+  line. It never throws on what the Markdown holds.
+- `writeDocx` returns null, rather than throwing a `StateError`, when the
+  file would pass `maxWrittenBytes` (16 MiB). Markdown under
+  `PlainDocument.maxMarkdownChars` can do that: a megabyte of
+  one-character paragraphs is over 16 MiB of XML. The new
+  `MarkdownRefusalReason.documentTooLarge` says so.
+- `docxModuleVersion` (the package version, tested against the pubspec)
+  replaces `docxWriterVersion`. `DocxProgram.markdownToDocx`
+  (`is_docx_module.markdown_to_docx`) and `DocxProgram.docxToText`
+  (`is_docx_module.docx_to_text`), by their `releaseName`, and
+  `docxMediaType` name the writer, the reader and what they make and read,
+  as plain strings at the edge, so this package depends on no vocabulary.
+- Every `DocxReadAnswer` names the `docxModuleVersion` that cut it, as
+  `reader` on the wire beside `window` or `refused`, required when read
+  back; `cutByThisRelease` says whether it is the caller's own. A reader
+  built on another release can't pass its answers off as this one's.
+- `PlainDocument.parse` takes time linear in a line that could pass for a
+  link or an image; a megabyte line of `[` took over a minute before.
+
 ## 0.4.0
 
 The reader escapes a document's own text, so a stranger's file can't type

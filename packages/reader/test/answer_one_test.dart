@@ -6,7 +6,7 @@ import 'package:is_docx_module/is_docx_module.dart';
 import 'package:is_docx_reader/is_docx_reader.dart';
 import 'package:test/test.dart';
 
-List<int> docxOf(String markdown) => writeDocx(PlainDocument.parse(markdown));
+List<int> docxOf(String markdown) => writeDocx(PlainDocument.parse(markdown))!;
 
 /// The request line for [file] then [file], in [chunk]-byte pieces, as a
 /// socket might deliver them.

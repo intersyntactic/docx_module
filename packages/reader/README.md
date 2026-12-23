@@ -15,8 +15,11 @@ refused. The process:
    (the web request driver's);
 2. reads one request: a JSON line `{"length", "offset", "maxChars"}`, then
    exactly `length` bytes, then the end of the stream;
-3. answers one JSON line, `{"window": {"text", "start", "end", "total"}}` or
-   `{"refused": "<reason>"}`, and exits.
+3. answers one JSON line, `{"window": {"text", "start", "end", "total"},
+   "reader"}` or `{"refused": "<reason>", "reader"}`, and exits. `reader` is
+   the `docxModuleVersion` it was built with, so a driver linking another
+   is_docx_module release refuses the answer rather than recording it as
+   its own.
 
 A request that is malformed, past `maxChars` 100,000, or whose bytes are
 more or fewer than its `length`, is refused as `requestInvalid`. The file is

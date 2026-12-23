@@ -4,11 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart' show getCrc32;
 
 import 'plain_document.dart';
-
-/// The version of the writer, which with the document fixes the bytes:
-/// the same [PlainDocument] and the same version always give the same file.
-/// It moves with the package version.
-const docxWriterVersion = '0.4.0';
+import 'program_releases.dart';
 
 /// The most a written `.docx` may be.
 const maxWrittenBytes = 16 << 20;
@@ -17,10 +13,11 @@ const maxWrittenBytes = 16 << 20;
 /// same bytes. Every part is stored, not compressed, in a fixed order, with
 /// a fixed date and no random ids, so the bytes depend on this code alone.
 ///
-/// A [StateError] if the file would be more than [maxWrittenBytes], which a
-/// document parsed from at most [PlainDocument.maxMarkdownChars] of
-/// Markdown can't reach.
-Uint8List writeDocx(PlainDocument document) {
+/// Null when the file would be more than [maxWrittenBytes], which a
+/// document parsed from Markdown of under [PlainDocument.maxMarkdownChars]
+/// can pass: a megabyte of one-character paragraphs is over 16 MiB of XML.
+/// The bytes are fixed by [docxModuleVersion] and the document.
+Uint8List? writeDocx(PlainDocument document) {
   final lists = <ItemList>[
     for (final block in document.blocks)
       if (block is ItemList) block,
@@ -41,6 +38,8 @@ Uint8List writeDocx(PlainDocument document) {
       case Table(:final rows, :final width):
         _table(body, rows, width);
     }
+    // Each UTF-16 code unit is at least one byte of UTF-8.
+    if (body.length > maxWrittenBytes) return null;
   }
   final parts = <(String, String)>[
     ('[Content_Types].xml', _contentTypes),
@@ -57,10 +56,7 @@ Uint8List writeDocx(PlainDocument document) {
   final bytes = _storedZip([
     for (final (name, xml) in parts) (name, utf8.encode(xml)),
   ]);
-  if (bytes.length > maxWrittenBytes) {
-    throw StateError('a .docx of more than $maxWrittenBytes bytes');
-  }
-  return bytes;
+  return bytes.length > maxWrittenBytes ? null : bytes;
 }
 
 const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
