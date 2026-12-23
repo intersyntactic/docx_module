@@ -1,56 +1,49 @@
 /// Part of a text: the characters from [start] up to [end] of [total].
 ///
-/// A character is a UTF-16 code unit, as Dart's `String` counts them, so an
-/// offset the model is told is one it can pass back unchanged.
+/// A character is a Unicode scalar value (a rune), so a window never splits
+/// one, and the counts agree with any other program that counts characters
+/// the same way, whatever language it is written in.
 final class TextWindow {
   const TextWindow._(this.text, {required this.start, required this.total});
 
-  /// At most [maxChars] of [whole] from [offset]. A window that stops short
-  /// of the end ends after the last line break in its second half, when it
-  /// has one, so a paragraph is not cut mid-sentence. Neither end falls
-  /// between the two halves of a surrogate pair: an [offset] inside one
-  /// starts at the pair, and a window too small to hold a pair holds it
-  /// anyway, one over [maxChars], since an empty window would tell the
-  /// model to read on from where it already is. An [offset] past the end
-  /// gives an empty window at the end.
+  /// At most [maxChars] characters of [whole] from [offset]. A window that
+  /// stops short of the end ends after the last line break in its second
+  /// half, when it has one, so a paragraph is not cut mid-sentence. An
+  /// [offset] past the end gives an empty window at the end, so a reader
+  /// can see where the text stops.
   factory TextWindow.of(
     String whole, {
     required int offset,
     required int maxChars,
   }) {
-    var start = offset.clamp(0, whole.length);
-    if (start > 0 &&
-        start < whole.length &&
-        _isLowSurrogate(whole.codeUnitAt(start)) &&
-        _isHighSurrogate(whole.codeUnitAt(start - 1))) {
-      start--;
-    }
-    var end = (start + maxChars).clamp(start, whole.length);
-    if (end < whole.length) {
-      final lineBreak = whole.lastIndexOf('\n', end - 1);
-      if (lineBreak >= start + maxChars ~/ 2) {
-        end = lineBreak + 1;
-      } else if (end > start && _isHighSurrogate(whole.codeUnitAt(end - 1))) {
-        end = end - 1 > start ? end - 1 : end + 1;
-      }
+    final characters = whole.runes.toList();
+    final total = characters.length;
+    final start = offset.clamp(0, total);
+    var end = (start + maxChars).clamp(start, total);
+    if (end < total) {
+      final lineBreak = characters.lastIndexOf(_lineFeed, end - 1);
+      if (lineBreak >= start + maxChars ~/ 2) end = lineBreak + 1;
     }
     return TextWindow._(
-      whole.substring(start, end),
+      String.fromCharCodes(characters, start, end),
       start: start,
-      total: whole.length,
+      total: total,
     );
   }
 
   final String text;
+
+  /// Where [text] starts, in characters.
   final int start;
+
+  /// How many characters the whole text has.
   final int total;
 
-  int get end => start + text.length;
+  /// Where [text] ends, in characters.
+  int get end => start + text.runes.length;
 
   /// How many characters come after [end].
   int get left => total - end;
 }
 
-bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
-
-bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
+const _lineFeed = 0x0A;
