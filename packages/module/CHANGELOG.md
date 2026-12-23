@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0
+
+For r4's docx read and write. Breaking:
+
+- `WordDocument.read` throws `DocxRefused`, a `FormatException` carrying a
+  `DocxRefusalReason`, and refuses a file past `DocxLimits`: 16 MiB of input,
+  2,000 entries, 32 MiB per entry, 64 MiB unzipped in all, 100:1 growth for
+  an entry past 1 MiB, XML nested 256 deep, and any document type
+  declaration. Pass on the reason, not the message, which can name parts of
+  the file.
+- `TextWindow` counts characters as Unicode scalar values (runes), not
+  UTF-16 units.
+- `archive` ^4.7.1, which stops unzipping at the size an entry records.
+
+Added:
+
+- `PlainDocument.parse`, the light Markdown the reader writes, refused with
+  a `MarkdownRefusalReason` and a line number for anything else; `render`
+  writes it back.
+- `writeDocx`, a `.docx` of a `PlainDocument` whose bytes depend on the
+  document and `docxWriterVersion` alone, such that
+  `WordDocument.read(writeDocx(d)).text == d.render()`.
+- `DocxReadRequest` and `DocxReadAnswer`, the wire between the web request
+  driver and the docx reader program (`is_docx_reader`, in this repo).
+
 ## 0.2.0
 
 Breaking: depends on `checked_json` ^0.7.4, whose `JsonObject` is in this

@@ -1,8 +1,12 @@
 name: test
 
-# Weekly as well, because what the tests check can break with no change
-# here: a new runner image, a new Dart SDK, or a new release of a
-# dependency within its range. What runs is intersyntactic/.github's.
+# Analysis and tests against the committed lock, so a run checks the exact
+# versions a release ships: on Linux, where the reader runs, and on macOS,
+# where it is built and tried. The library's publish dry run catches a
+# package pub.dev would refuse before a release. infra builds the reader
+# from its tag, so nothing here builds an artifact. Weekly as well, since a
+# new runner image or SDK can break what the tests check with no change
+# here.
 
 on:
   push:
@@ -14,4 +18,19 @@ on:
 
 jobs:
   test:
-    uses: intersyntactic/.github/.github/workflows/dart-package.yml@v1
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get --enforce-lockfile
+      - run: dart analyze --fatal-infos
+      - run: dart test
+        working-directory: packages/module
+      - run: dart test
+        working-directory: packages/reader
+      - run: dart pub publish --dry-run
+        working-directory: packages/module

@@ -1,0 +1,23 @@
+name: is_docx_module
+description: >-
+  intersyntactic's docx module: a Word document (.docx) read in pure Dart
+  as text, and each part its text leaves a hole for (a comment, a tracked
+  change, an equation, an image, a chart) read back by its handle.
+version: 0.3.0
+repository: https://github.com/intersyntactic/docx_module
+
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  archive: ^4.7.1
+  checked_json: ^0.7.4
+  path: ^1.9.1
+  xml: ^7.1.0
+
+dev_dependencies:
+  analyzer: ^14.7.0
+  lints: ^6.1.0
+  test: ^1.33.0
