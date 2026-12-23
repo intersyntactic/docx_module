@@ -3,7 +3,7 @@ description: >-
   intersyntactic's docx module: a Word document (.docx) read in pure Dart
   as text, and each part its text leaves a hole for (a comment, a tracked
   change, an equation, an image, a chart) read back by its handle.
-version: 0.2.0
+version: 0.3.0
 repository: https://github.com/intersyntactic/docx_module
 
 environment:

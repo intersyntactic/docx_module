@@ -8,10 +8,12 @@
 library;
 
 export 'src/docx_refusal.dart';
+export 'src/docx_writer.dart';
 export 'src/document_part.dart';
 export 'src/document_part_handle.dart';
 export 'src/has_text.dart';
 export 'src/image_media_type.dart';
+export 'src/plain_document.dart';
 export 'src/recorded_time.dart';
 export 'src/text_window.dart';
 export 'src/word_document.dart';
