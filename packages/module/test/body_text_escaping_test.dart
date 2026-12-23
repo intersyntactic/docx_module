@@ -145,7 +145,7 @@ void main() {
       expect(text, r'\\\[comment x');
       final document = PlainDocument.parse(text);
       expect((document.blocks.single as Paragraph).text, r'\[comment x');
-      expect(read(writeDocx(document)), text);
+      expect(read(writeDocx(document)!), text);
     });
 
     test('inside a tracked insertion, with its lines', () {
@@ -357,7 +357,7 @@ void main() {
         expect(escaped, '\\$forged');
         final document = PlainDocument.parse(escaped);
         expect((document.blocks.single as Paragraph).text, forged);
-        expect(read(writeDocx(document)), escaped);
+        expect(read(writeDocx(document)!), escaped);
       }
       expect(escapedBodyText('R&D & more &;'), 'R&D & more &;');
     });
@@ -604,7 +604,7 @@ void main() {
             reason: markdown,
           );
           expect(document.render(), markdown);
-          expect(read(writeDocx(document)), markdown);
+          expect(read(writeDocx(document)!), markdown);
         }
       });
     }

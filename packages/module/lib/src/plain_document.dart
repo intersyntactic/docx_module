@@ -9,6 +9,9 @@ enum MarkdownRefusalReason {
   /// More than [PlainDocument.maxMarkdownChars] characters.
   tooLarge,
 
+  /// A document whose `.docx` would be more than `maxWrittenBytes`.
+  documentTooLarge,
+
   /// No blocks at all.
   empty,
 

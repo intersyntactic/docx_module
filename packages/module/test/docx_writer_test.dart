@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 /// What the reader gives back for the document [markdown] parses to, once
 /// written as a `.docx`.
 String readBack(String markdown) =>
-    WordDocument.read(writeDocx(PlainDocument.parse(markdown))).text;
+    WordDocument.read(writeDocx(PlainDocument.parse(markdown))!).text;
 
 void main() {
   test('each shape reads back as it was written', () {
@@ -41,13 +41,13 @@ void main() {
   test('the same document gives the same bytes', () {
     const md = '# T\n\n- a\n\n| x | y |\n| --- | --- |';
     expect(
-      writeDocx(PlainDocument.parse(md)),
-      writeDocx(PlainDocument.parse(md)),
+      writeDocx(PlainDocument.parse(md))!,
+      writeDocx(PlainDocument.parse(md))!,
     );
   });
 
   test('every entry is stored, dated 1980-01-01, with no extra field', () {
-    final bytes = writeDocx(PlainDocument.parse('x'));
+    final bytes = writeDocx(PlainDocument.parse('x'))!;
     final archive = ZipDecoder().decodeBytes(bytes, verify: true);
     expect(archive.files.map((f) => f.name), [
       '[Content_Types].xml',
@@ -74,7 +74,7 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/w.docx');
     await file.writeAsBytes(
-      writeDocx(PlainDocument.parse('# A\n\n- b\n\n| c | d |\n| --- | --- |')),
+      writeDocx(PlainDocument.parse('# A\n\n- b\n\n| c | d |\n| --- | --- |'))!,
     );
     final result = await Process.run(unzip, ['-t', file.path]);
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
@@ -82,7 +82,7 @@ void main() {
 
   test('the writer version is the package version', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains('\nversion: $docxWriterVersion\n'));
+    expect(pubspec, contains('\nversion: $docxModuleVersion\n'));
   });
 
   group('read(write(doc)) == render(doc), for generated documents', () {
@@ -91,7 +91,7 @@ void main() {
         final md = _Generator(Random(seed)).document();
         final document = PlainDocument.parse(md);
         expect(document.render(), md, reason: 'the generator writes canonical');
-        final bytes = writeDocx(document);
+        final bytes = writeDocx(document)!;
         expect(WordDocument.read(bytes).text, document.render());
         _expectStrictXml(bytes);
       });
