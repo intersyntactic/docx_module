@@ -20,4 +20,4 @@ dependency_overrides:
   is_program_request_vocabulary:
     git:
       url: https://github.com/intersyntactic/program_request_vocabulary.git
-      ref: 636b76c
+      ref: 563a719

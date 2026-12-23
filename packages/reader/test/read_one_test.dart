@@ -172,6 +172,31 @@ void main() {
     });
   });
 
+  test('every window the driver accepts: never empty before the end, so '
+      'paging by end always moves', () async {
+    const markdown =
+        '# A heading\n\nText with \\[brackets], \\# hashes, \u{1F600} and '
+        '\\\\ backslashes.\n\n- one\n- two \\* star\n\n| a | b |\n'
+        '| --- | --- |\n| \\| bar | 2 |';
+    final file = _docx(markdown);
+    final total = _window(await readOne(_input(file), _args(0, 1000))).total;
+    for (var maxChars = 1; maxChars <= 7; maxChars++) {
+      for (var offset = 0; offset <= total + 2; offset++) {
+        final line = _window(
+          await readOne(_input(file), _args(offset, maxChars)),
+        ).toJsonLine();
+        final read = program.TextWindowRead.readProgramLine(line);
+        expect(read, isNotNull, reason: 'offset $offset, maxChars $maxChars');
+        final w = read!.window;
+        expect(
+          w.start < w.end || w.end == w.total,
+          isTrue,
+          reason: 'offset $offset, maxChars $maxChars',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('its release is the package version', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, startsWith('name: ${readerRelease.name}\n'));

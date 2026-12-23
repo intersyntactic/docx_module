@@ -229,8 +229,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "."
-      ref: "636b76c"
-      resolved-ref: "636b76c4351ea34fe7c2a7e19563e37b99ab8d1d"
+      ref: "563a719"
+      resolved-ref: "563a7197df2c979e6a70e1ad7e18f76c60fb05d4"
       url: "https://github.com/intersyntactic/program_request_vocabulary.git"
     source: git
     version: "0.8.0"
