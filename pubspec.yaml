@@ -1,7 +1,8 @@
 name: docx_module
 description: >
-  The workspace of the docx module: is_docx_module, the library, and
-  is_docx_reader, the reader program, resolved together into one lock.
+  The workspace of the docx module: is_docx_module, the library;
+  is_docx_reader, the reader program; and is_docx_tools, the read_docx and
+  write_docx tools as data; resolved together into one lock.
 publish_to: none
 
 environment:
@@ -10,3 +11,5 @@ environment:
 workspace:
   - packages/module
   - packages/reader
+  - packages/tools
+
