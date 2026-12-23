@@ -1,7 +1,8 @@
 name: docx_module
 description: >
-  The workspace of the docx module: is_docx_module, the library, and
-  is_docx_reader, the reader program, resolved together into one lock.
+  The workspace of the docx module: is_docx_module, the library;
+  is_docx_reader, the reader program; and is_docx_tools, the read_docx and
+  write_docx tools as data; resolved together into one lock.
 publish_to: none
 
 environment:
@@ -10,3 +11,12 @@ environment:
 workspace:
   - packages/module
   - packages/reader
+  - packages/tools
+
+# Until is_web_request_vocabulary 0.13.2 is on pub.dev: the head of
+# https://github.com/intersyntactic/web_request_vocabulary/pull/49.
+dependency_overrides:
+  is_web_request_vocabulary:
+    git:
+      url: https://github.com/intersyntactic/web_request_vocabulary.git
+      ref: f846b2cdc5f35ab460361a6085ec40b9d8c5f7f0
