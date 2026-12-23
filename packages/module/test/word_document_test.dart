@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:is_docx_module/is_docx_module.dart';
@@ -581,43 +582,20 @@ void main() {
   });
 
   group('refuses, saying why', () {
+    Matcher refusedFor(DocxRefusalReason reason) =>
+        throwsA(isA<DocxRefused>().having((e) => e.reason, 'reason', reason));
+
     test('not a zip', () {
       expect(
         () => read('just some text'.codeUnits),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('not a zip'),
-          ),
-        ),
+        refusedFor(DocxRefusalReason.notWordDocument),
       );
     });
 
     test('a password-protected or old .doc file', () {
       expect(
         () => read([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('password-protected'),
-          ),
-        ),
-      );
-    });
-
-    test('a part that unzips to more than 64 MiB', () {
-      final huge = ' ' * (65 << 20);
-      expect(
-        () => read(docx(p(r(huge)))),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('unzips to more than'),
-          ),
-        ),
+        refusedFor(DocxRefusalReason.passwordProtectedOrOldDoc),
       );
     });
 
@@ -625,15 +603,109 @@ void main() {
       final zip = ZipEncoder().encode(
         Archive()..add(ArchiveFile.string('a.txt', 'hi')),
       );
-      expect(() => read(zip), throwsA(isA<FormatException>()));
+      expect(() => read(zip), refusedFor(DocxRefusalReason.notWordDocument));
     });
 
     test('a truncated .docx', () {
       final whole = docx(p(r('Cut short')));
       expect(
         () => read(whole.sublist(0, whole.length ~/ 2)),
-        throwsA(isA<FormatException>()),
+        throwsA(isA<DocxRefused>()),
       );
+    });
+
+    test('a file over 16 MiB, before it is unzipped', () {
+      final big = [0x50, 0x4b, 0x03, 0x04, ...List.filled(16 << 20, 0)];
+      expect(() => read(big), refusedFor(DocxRefusalReason.inputTooLarge));
+    });
+
+    test('more than 2,000 entries', () {
+      final archive = Archive();
+      for (var i = 0; i <= 2000; i++) {
+        archive.add(ArchiveFile.string('x/$i.txt', ''));
+      }
+      expect(
+        () => read(ZipEncoder().encode(archive)),
+        refusedFor(DocxRefusalReason.tooManyEntries),
+      );
+    });
+
+    test('an entry that unzips to more than 32 MiB', () {
+      final huge = ' ' * (33 << 20);
+      expect(
+        () => read(docx(p(r(huge)))),
+        refusedFor(DocxRefusalReason.entryTooLarge),
+      );
+    });
+
+    test('an entry whose zip record understates its size is cut short, '
+        'never read past it', () {
+      final whole = docx(p(r('A' * 5000)));
+      // The uncompressed size, in the local header (offset 22) and the
+      // central directory record (offset 24), of word/document.xml.
+      final bytes = Uint8List.fromList(whole);
+      final name = 'word/document.xml'.codeUnits;
+      for (var i = 0; i + 4 < bytes.length; i++) {
+        final local = _matches(bytes, i, [0x50, 0x4b, 0x03, 0x04]);
+        final central = _matches(bytes, i, [0x50, 0x4b, 0x01, 0x02]);
+        if (!local && !central) continue;
+        final nameAt = i + (local ? 30 : 46);
+        if (!_matches(bytes, nameAt, name)) continue;
+        final at = i + (local ? 22 : 24);
+        bytes.buffer.asByteData().setUint32(at, 100, Endian.little);
+      }
+      expect(() => read(bytes), throwsA(isA<DocxRefused>()));
+    });
+
+    test('an entry over 1 MiB that grows more than 100 times', () {
+      final huge = ' ' * (2 << 20);
+      expect(
+        () => read(docx(p(r(huge)))),
+        refusedFor(DocxRefusalReason.expansionRatioTooHigh),
+      );
+    });
+
+    test('a small entry may grow more than 100 times', () {
+      expect(read(docx(p(r('${' ' * 50000}x')))), 'x');
+    });
+
+    test('entries that unzip to more than the limit together', () {
+      final part = '<w:styles xmlns:w="$_w"><!--${'s' * 600}--></w:styles>';
+      expect(
+        () => WordDocument.read(
+          docx(p(r('x')), styles: part, numbering: part),
+          limits: const DocxLimits(expansionBytes: 1200),
+        ),
+        refusedFor(DocxRefusalReason.expansionTooLarge),
+      );
+    });
+
+    test('XML nested more than 256 deep', () {
+      final deep = '${'<w:sdt>' * 257}${'</w:sdt>' * 257}';
+      expect(
+        () => read(docx(p(r('x')) + deep)),
+        refusedFor(DocxRefusalReason.xmlTooDeep),
+      );
+    });
+
+    test('XML nested 256 deep is read', () {
+      // The body sits three elements down: document, body, then these.
+      final deep = '${'<w:sdt>' * 253}${'</w:sdt>' * 253}';
+      expect(read(docx(p(r('x')) + deep)), 'x');
+    });
+
+    test('a document type declaration, with or without entities', () {
+      final zip = ZipEncoder().encode(
+        Archive()..add(
+          ArchiveFile.string(
+            'word/document.xml',
+            '<!DOCTYPE d [<!ENTITY a "aaaaaaaaaa">]>'
+                '<w:document xmlns:w="$_w"><w:body>'
+                '${p(r('&a;'))}</w:body></w:document>',
+          ),
+        ),
+      );
+      expect(() => read(zip), refusedFor(DocxRefusalReason.hasDocumentType));
     });
   });
 
@@ -701,3 +773,11 @@ Object _missing(String program) =>
     Process.runSync('which', [program]).exitCode == 0
     ? false
     : '$program is not installed';
+
+bool _matches(List<int> bytes, int at, List<int> pattern) {
+  if (at + pattern.length > bytes.length) return false;
+  for (var j = 0; j < pattern.length; j++) {
+    if (bytes[at + j] != pattern[j]) return false;
+  }
+  return true;
+}

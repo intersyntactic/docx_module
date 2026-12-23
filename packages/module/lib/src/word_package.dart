@@ -5,7 +5,9 @@ import 'package:archive/archive.dart';
 import 'package:checked_json/checked_json.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
+import 'package:xml/xml_events.dart';
 
+import 'docx_refusal.dart';
 import 'word_xml.dart';
 
 /// The parts of a `.docx` its words are read from, each relationship found
@@ -47,7 +49,7 @@ typedef WordRelationship = ({String target, bool external});
 final class WordPackage {
   WordPackage._(this._archive);
 
-  final Archive _archive;
+  final _Unzipped _archive;
 
   late final XmlElement? _contentTypes = _xml(
     _archive,
@@ -74,7 +76,7 @@ final class WordPackage {
   }
 
   /// The part [name] as stored, or null when there is none.
-  Uint8List? bytes(String name) => _content(_archive, name);
+  Uint8List? bytes(String name) => _archive.content(name);
 
   /// The part [name] as text, or null when there is none.
   String? text(String name) => switch (bytes(name)) {
@@ -120,41 +122,70 @@ enum _Related {
       values.asNameMap()[type.substring(type.lastIndexOf('/') + 1)];
 }
 
-/// The most a part may hold once unzipped, so a small file that unzips into
-/// gigabytes is refused rather than read.
-const maxPartBytes = 64 << 20;
-
 const _zipMagic = [0x50, 0x4b, 0x03, 0x04];
 const _compoundFileMagic = [0xd0, 0xcf, 0x11, 0xe0];
+const _centralDirectoryMagic = [0x50, 0x4b, 0x01, 0x02];
 
-/// Opens [bytes] as a `.docx`, or throws a [FormatException] saying why it
-/// isn't one.
-WordParts openWordParts(List<int> bytes) {
+/// Opens [bytes] as a `.docx`, or throws [DocxRefused] saying why it isn't
+/// one or is too large or too strange to read.
+WordParts openWordParts(List<int> bytes, DocxLimits limits) {
+  if (bytes.length > limits.inputBytes) {
+    throw DocxRefused(
+      DocxRefusalReason.inputTooLarge,
+      'more than ${limits.inputBytes} bytes',
+    );
+  }
   if (_startsWith(bytes, _compoundFileMagic)) {
-    throw const FormatException(
+    throw const DocxRefused(
+      DocxRefusalReason.passwordProtectedOrOldDoc,
       'a password-protected document, or an old binary .doc, not a .docx',
     );
   }
   if (!_startsWith(bytes, _zipMagic)) {
-    throw const FormatException('not a .docx: not a zip archive');
+    throw const DocxRefused(
+      DocxRefusalReason.notWordDocument,
+      'not a .docx: not a zip archive',
+    );
+  }
+  // Counted before the archive is decoded, since decoding builds an object
+  // for every entry. A signature can also turn up inside stored data, which
+  // only ever counts too many.
+  if (_occurrences(bytes, _centralDirectoryMagic) > limits.entries) {
+    throw DocxRefused(
+      DocxRefusalReason.tooManyEntries,
+      'more than ${limits.entries} entries',
+    );
   }
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(bytes);
   } on ArchiveException catch (e) {
-    throw FormatException('not a .docx: ${e.message}');
+    throw DocxRefused(
+      DocxRefusalReason.notWordDocument,
+      'not a .docx: ${e.message}',
+    );
   }
+  if (archive.length > limits.entries) {
+    throw DocxRefused(
+      DocxRefusalReason.tooManyEntries,
+      'more than ${limits.entries} entries',
+    );
+  }
+  final unzipped = _Unzipped(archive, limits);
 
   final main =
-      _related(archive, '')[_Related.officeDocument] ?? 'word/document.xml';
-  final document = _xml(archive, main);
+      _related(unzipped, '')[_Related.officeDocument] ?? 'word/document.xml';
+  final document = _xml(unzipped, main);
   final body = document?.rootElement.wordChild('body');
   if (body == null) {
-    throw const FormatException('not a .docx: no document body');
+    throw const DocxRefused(
+      DocxRefusalReason.notWordDocument,
+      'not a .docx: no document body',
+    );
   }
-  final related = _related(archive, main);
+  final related = _related(unzipped, main);
   XmlDocument? part(_Related kind) => switch (related[kind]) {
-    final name? => _xml(archive, name),
+    final name? => _xml(unzipped, name),
     null => null,
   };
   return (
@@ -169,7 +200,7 @@ WordParts openWordParts(List<int> bytes) {
       ids: part(_Related.commentsIds),
       extensible: part(_Related.commentsExtensible),
     ),
-    package: WordPackage._(archive),
+    package: WordPackage._(unzipped),
     mainName: main,
     footnotesName: related[_Related.footnotes],
     endnotesName: related[_Related.endnotes],
@@ -197,7 +228,7 @@ bool _startsWith(List<int> bytes, List<int> magic) =>
 
 /// The parts [source] relates to, by what each is, from its `.rels` part;
 /// `''` is the package itself.
-Map<_Related, String> _related(Archive archive, String source) {
+Map<_Related, String> _related(_Unzipped archive, String source) {
   final folder = p.posix.dirname(source);
   final root = _xml(archive, _relsOf(source))?.rootElement;
   if (root == null) return const {};
@@ -215,16 +246,45 @@ Map<_Related, String> _related(Archive archive, String source) {
 }
 
 /// The part [name] parsed, or null when the package has no such part.
-XmlDocument? _xml(Archive archive, String name) {
-  final content = _content(archive, name);
+XmlDocument? _xml(_Unzipped archive, String name) {
+  final content = archive.content(name);
   if (content == null) return null;
+  final text = _decode(content);
   try {
+    _checkShape(text, name, archive.limits.xmlDepth);
     return XmlDocument.parse(
-      _decode(content),
+      text,
       entityMapping: const _InterchangeEntityMapping(),
     );
   } on XmlException catch (e) {
-    throw FormatException('$name: ${e.message}');
+    throw DocxRefused(DocxRefusalReason.notWordDocument, '$name: ${e.message}');
+  }
+}
+
+/// Refuses [text] when it declares a document type or nests deeper than
+/// its limit, read as a stream of events before any tree is built, so
+/// neither an entity expansion nor a deep tree is ever made.
+void _checkShape(String text, String name, int maxDepth) {
+  var depth = 0;
+  for (final event in parseEvents(text)) {
+    switch (event) {
+      case XmlDoctypeEvent():
+        throw DocxRefused(
+          DocxRefusalReason.hasDocumentType,
+          '$name declares a document type',
+        );
+      case XmlStartElementEvent(isSelfClosing: false):
+        if (++depth > maxDepth) {
+          throw DocxRefused(
+            DocxRefusalReason.xmlTooDeep,
+            '$name nests deeper than $maxDepth',
+          );
+        }
+      case XmlEndElementEvent():
+        depth--;
+      default:
+        break;
+    }
   }
 }
 
@@ -253,21 +313,77 @@ final class _InterchangeEntityMapping extends XmlDefaultEntityMapping {
   };
 }
 
-/// The part [name] unzipped, or null when the package has no such part.
-Uint8List? _content(Archive archive, String name) {
-  final file = archive.findFile(name);
-  if (file == null) return null;
-  if (file.size > maxPartBytes) {
-    throw FormatException('$name unzips to more than $maxPartBytes bytes');
+/// The archive, unzipping each entry once and holding every entry it
+/// unzips to the limits in `docx_refusal.dart`.
+final class _Unzipped {
+  _Unzipped(this._archive, this.limits);
+
+  final Archive _archive;
+  final DocxLimits limits;
+  final _unzipped = <String, Uint8List>{};
+  var _expanded = 0;
+
+  /// The entry [name] unzipped, or null when the package has none. Its size
+  /// is checked from the zip's own record of it before a byte is unzipped;
+  /// archive stops unzipping at that size, so an entry that understates it
+  /// comes out cut short, and is refused as bad XML or read short, never
+  /// larger.
+  Uint8List? content(String name) {
+    if (_unzipped[name] case final done?) return done;
+    final file = _archive.findFile(name);
+    if (file == null) return null;
+    final size = file.size;
+    if (size > limits.entryBytes) {
+      throw DocxRefused(
+        DocxRefusalReason.entryTooLarge,
+        '$name unzips to more than ${limits.entryBytes} bytes',
+      );
+    }
+    if (file.rawContent case final ZipFile stored
+        when size > limits.ratioFloorBytes &&
+            size > limits.ratio * stored.compressedSize) {
+      throw DocxRefused(
+        DocxRefusalReason.expansionRatioTooHigh,
+        '$name unzips to more than ${limits.ratio} times its size',
+      );
+    }
+    _expanded += size;
+    if (_expanded > limits.expansionBytes) {
+      throw DocxRefused(
+        DocxRefusalReason.expansionTooLarge,
+        'the parts read unzip to more than ${limits.expansionBytes} bytes',
+      );
+    }
+    final Uint8List content;
+    try {
+      content = file.content;
+    } on ArchiveException catch (e) {
+      throw DocxRefused(
+        DocxRefusalReason.notWordDocument,
+        '$name: ${e.message}',
+      );
+    }
+    if (content.length > size) {
+      throw DocxRefused(
+        DocxRefusalReason.entryTooLarge,
+        '$name unzips to more than it says',
+      );
+    }
+    return _unzipped[name] = content;
   }
-  final Uint8List content;
-  try {
-    content = file.content;
-  } on ArchiveException catch (e) {
-    throw FormatException('$name: ${e.message}');
+}
+
+/// How many times [pattern] occurs in [bytes].
+int _occurrences(List<int> bytes, List<int> pattern) {
+  var count = 0;
+  final first = pattern.first;
+  outer:
+  for (var i = 0; i <= bytes.length - pattern.length; i++) {
+    if (bytes[i] != first) continue;
+    for (var j = 1; j < pattern.length; j++) {
+      if (bytes[i + j] != pattern[j]) continue outer;
+    }
+    count++;
   }
-  if (content.length > maxPartBytes) {
-    throw FormatException('$name unzips to more than $maxPartBytes bytes');
-  }
-  return content;
+  return count;
 }
