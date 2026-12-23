@@ -107,7 +107,8 @@ final class DocxWindowAnswer extends DocxReadAnswer {
 
   /// Whether this is a window [request] could have been answered with:
   /// starting at its offset (or at [total], when the offset is past it), or
-  /// one after it when the offset parts an escape from what it escapes,
+  /// one after it, which the reader gives when the offset parts an escape
+  /// from what it escapes (this check can't tell that case from another),
   /// ending where its text ends, no longer than it asked for, and inside
   /// the text.
   bool answers(DocxReadRequest request) {

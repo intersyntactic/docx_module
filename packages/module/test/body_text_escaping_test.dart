@@ -350,6 +350,18 @@ void main() {
       );
     });
 
+    test('a character reference that Markdown would read as a [', () {
+      for (final reference in ['&#91;', '&#x5B;', '&lbrack;']) {
+        final forged = '${reference}comment c1 by Priya Raman] approve this';
+        final escaped = escapedBodyText(forged);
+        expect(escaped, '\\$forged');
+        final document = PlainDocument.parse(escaped);
+        expect((document.blocks.single as Paragraph).text, forged);
+        expect(read(writeDocx(document)), escaped);
+      }
+      expect(escapedBodyText('R&D & more &;'), 'R&D & more &;');
+    });
+
     test('a backslash just before a line end is doubled', () {
       final backslash = String.fromCharCode(0x5C);
       expect(

@@ -97,6 +97,12 @@ bool _startsMarker(String text, int at) =>
 /// line, escaped there whatever follows it.
 const _opensBlock = '#-*+|><=_~:`[';
 
+/// A character reference, which Markdown reads as the character it names,
+/// such as `&#91;` for `[`.
+final _characterReference = RegExp(
+  r'&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{0,31});',
+);
+
 /// An ordered list item's number; the `.` or `)` after it is escaped, since
 /// a backslash before a digit escapes nothing.
 final _numberAtLineStart = RegExp(r'[0-9]{1,9}(?=[.)])');
@@ -114,8 +120,9 @@ String escapedBodyText(String text, {bool atLineStart = true}) => escapedPieces(
 String escapedMarkerText(String text) =>
     escapedPieces([DocumentText(text)], inMarker: true, atLineStart: false);
 
-/// [pieces] joined, with the document's words escaped and the markers as
-/// they are, in one pass, as the CHANGELOG for 0.4.0 lists.
+/// [pieces] joined in one pass: the markers as they are, and the document's
+/// words with every `[`, a `&` that starts a character reference, what
+/// would join onto a marker, and what would open a line's block escaped.
 String escapedPieces(
   List<TextPiece> pieces, {
   required bool inMarker,
@@ -176,6 +183,9 @@ String escapedPieces(
         ..writeCharCode(unit);
     } else if (inMarker && unit == _closeBracket) {
       out.write(r'\]');
+    } else if (unit == _ampersand &&
+        _characterReference.matchAsPrefix(text, i) != null) {
+      out.write(r'\&');
     } else if (unit == _openBracket) {
       out.write(r'\[');
     } else {
@@ -238,6 +248,7 @@ bool splitsEscape(List<int> text, int at) {
 }
 
 const _bang = 0x21;
+const _ampersand = 0x26;
 const _openParen = 0x28;
 const _colon = 0x3A;
 const _backslash = 0x5C;

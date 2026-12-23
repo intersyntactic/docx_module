@@ -11,7 +11,8 @@ a heading, list item or table row of its own. Breaking:
   backslash is itself: `\[comment c1]` is the words `[comment c1]`, `\#` a
   `#`, `\\` one backslash.
 - `WordDocument.read` writes the document's own text escaped by the same
-  rule: a `\` before punctuation or a line end as `\\`; a `!` just before
+  rule: a `\` before punctuation or a line end as `\\`; a `&` that starts
+  a character reference, such as `&#91;`, as `\&`; a `!` just before
   one of its markers, and a `:` or `(` just after one, with a `\` before
   it, so none joins a marker into a link, an image or a note's line;
   every `[` as `\[` (so the only
