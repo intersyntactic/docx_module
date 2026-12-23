@@ -1,5 +1,6 @@
 import 'document_part.dart';
 import 'document_part_handle.dart';
+import 'docx_refusal.dart';
 import 'has_text.dart';
 import 'word_numbering.dart';
 import 'word_package.dart';
@@ -12,11 +13,14 @@ import 'word_text.dart';
 final class WordDocument implements HasText {
   WordDocument._(this.text, this._parts);
 
-  /// Reads [bytes] as a `.docx`, or throws a [FormatException] saying why it
-  /// can't: not a zip, a password-protected or old `.doc` file, or no
-  /// document body.
-  factory WordDocument.read(List<int> bytes) {
-    final parts = openWordParts(bytes);
+  /// Reads [bytes] as a `.docx`, or throws [DocxRefused] saying why it
+  /// can't: not a zip, a password-protected or old `.doc` file, no document
+  /// body, or past one of [limits].
+  factory WordDocument.read(
+    List<int> bytes, {
+    DocxLimits limits = DocxLimits.standard,
+  }) {
+    final parts = openWordParts(bytes, limits);
     final reader = WordText(
       styles: WordStyles.parse(parts.styles),
       numbering: WordNumbering.parse(parts.numbering),

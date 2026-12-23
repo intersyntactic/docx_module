@@ -7,6 +7,7 @@
 /// process and runs on every Flutter target.
 library;
 
+export 'src/docx_refusal.dart';
 export 'src/document_part.dart';
 export 'src/document_part_handle.dart';
 export 'src/has_text.dart';
