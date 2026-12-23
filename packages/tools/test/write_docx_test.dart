@@ -1,35 +1,22 @@
-import 'dart:convert';
-
-import 'package:checked_json/checked_json.dart';
-import 'package:is_action_vocabulary/is_action_vocabulary.dart';
+import 'package:checked_json/checked_json.dart' show JsonValue;
 import 'package:is_docx_module/is_docx_module.dart'
-    show
-        DocxProgram,
-        PlainDocument,
-        backslashEscapingSentence,
-        docxMediaType,
-        docxModuleVersion;
+    show PlainDocument, backslashEscapingSentence;
 import 'package:is_docx_tools/is_docx_tools.dart';
-import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
+import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart';
+import 'package:is_tool_expression_language/is_tool_expression_language.dart';
+import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
+    as tel;
 import 'package:test/test.dart';
 
-import 'support.dart';
-
-final _document = addressAt(
-  '$folderPath:/{name}.docx:/content'
-  '?%40microsoft.graph.conflictBehavior=fail',
-);
-final _write = WriteDocxTool(document: _document, place: place);
-final _tool = _write.definition;
-
-ProposedRequest _put(Map<String, Object?> input) =>
-    switch (proposed(_tool, input)) {
-      MakeWebRequestsAction(:final requests) => switch (requests.requests) {
-        [final only] => only,
-        final many => fail('${many.length} requests'),
-      },
-      final other => fail('$other'),
-    };
+/// What [tool]'s run is given for a call with [markdown], read as the
+/// program driver reads it.
+Args _argsFor(WriteDocxTool tool, String markdown) => switch (evaluate(
+  tool.args,
+  arguments: {tel.ParameterName.of('markdown'): tel.Text(markdown)},
+)) {
+  Evaluated(:final value) => Args.fromJson(JsonValue.parse(value.toJson())),
+  Refused(:final reason) => fail('refused: $reason'),
+};
 
 /// Markdown that uses every block the description names.
 const _everyBlock =
@@ -42,123 +29,96 @@ const _everyBlock =
     '###### Deep';
 
 void main() {
-  group('write_docx proposes', () {
-    test('one PUT of {name}.docx at the address, as its account, that '
-        'never replaces a document', () {
-      final put = _put({'name': 'Site report', 'markdown': 'Hello.'});
-      expect(put.method, Method.put);
-      expect(put.origin.toString(), 'https://graph.microsoft.com');
+  const tool = WriteDocxTool();
+
+  group('write_docx runs markdown_to_docx', () {
+    test('with no arguments and the Markdown as standard input', () {
+      final args = _argsFor(tool, _everyBlock);
+      expect(args.args, isEmpty);
+      expect(switch (args.stdin) {
+        TextStdin(:final text) => text,
+        _ => fail('${args.stdin}'),
+      }, _everyBlock);
+      expect(WriteDocxTool.program.toJson(), 'markdown_to_docx');
+    });
+
+    test('naming no path, so the program reaches no file', () {
+      final args = _argsFor(tool, '../../etc/passwd');
+      expect(args.args, isEmpty);
       expect(
-        put.path.value,
-        '/v1.0/drives/b!drive_1/items/01FOLDER:/Site%20report.docx:/content'
-        '?%40microsoft.graph.conflictBehavior=fail',
+        args.toJson().raw('inFolder'),
+        Args.parse(const [])!.toJson().raw('inFolder'),
       );
-      expect(put.account?.name, 'ens-cam-docx-reader');
-      expect(put.keep, BodyToKeep.text);
-    });
-
-    test("a body the driver builds from the model's Markdown with the "
-        'writer it names, sent as a Word document', () {
-      final body = _put({'name': 'a', 'markdown': _everyBlock}).body!;
-      expect(body.text, _everyBlock);
-      expect(body.contentType, docxContentType);
-      expect(body.contentType.value, docxMediaType);
-      expect(body.builtBy, markdownToDocxRelease);
-    });
-
-    test('characters a name could use to leave the folder are refused, '
-        'never sent as structure', () {
-      for (final name in hostileNames) {
-        expect(
-          proposed(_tool, {'name': name, 'markdown': 'x'}),
-          allOf(isA<String>(), contains('is not a path segment')),
-          reason: name,
-        );
-      }
-    });
-
-    test('no Markdown past what an expression holds', () {
-      expect(
-        () => _tool.argumentsFor(
-          JsonObject.of({
-            'name': 'a',
-            'markdown': 'x' * (writeDocxMostMarkdown + 1),
-          }),
-        ),
-        throwsA(isA<JsonFieldException>()),
-      );
-      expect(
-        _put({'name': 'a', 'markdown': 'x' * writeDocxMostMarkdown})
-            .body!
-            .text
-            .length,
-        writeDocxMostMarkdown,
-      );
-    });
-
-    test('at most what the driver builds from, even in four-byte '
-        'characters', () {
-      expect(writeDocxMostMarkdown * 4, lessThan(BuildsBody.largestSource));
     });
   });
 
   group('write_docx is described', () {
     test("with the docx reader's escaping sentence word for word", () {
-      expect(_tool.description, contains(backslashEscapingSentence));
-    });
-
-    test('with where the documents are, from the host', () {
-      expect(
-        _tool.description,
-        startsWith("Writes a new Word document in this folder's files"),
-      );
+      expect(tool.description, contains(backslashEscapingSentence));
     });
 
     test('with Markdown the writer takes, block for block', () {
       expect(PlainDocument.parse(_everyBlock).blocks, hasLength(7));
     });
 
-    test('with where to find names, when the host gives a sentence', () {
-      expect(_tool.description, isNot(contains('list_folder')));
+    test('with what the host adds after what it gives back', () {
       final hinted = WriteDocxTool(
-        document: _document,
-        place: place,
-        namesFrom: NameFindingSentence.of('Find names with list_folder.'),
-      ).definition.description;
+        afterwards: HostSentence.of('Send it with put_file.'),
+      ).description;
       expect(
         hinted,
-        contains(
-          'so choose another name. Find names with list_folder. Only this',
-        ),
+        contains('which it gives back. Send it with put_file. Only this'),
       );
+      expect(tool.description, contains('which it gives back. Only this'));
     });
 
-    test('as never replacing a document', () {
-      expect(_tool.description, contains('It never replaces a document'));
-    });
-  });
-
-  group('write_docx as a grant reads it', () {
-    test('the template and writer it was built with', () {
-      expect(
-        _write.document.template.value,
-        endsWith('?%40microsoft.graph.conflictBehavior=fail'),
-      );
-      expect(_write.writer, markdownToDocxRelease);
-      expect(
-        markdownToDocxRelease.name,
-        DocxProgram.markdownToDocx.releaseName,
-      );
-      expect(markdownToDocxRelease.version, docxModuleVersion);
+    test('as reaching no network', () {
+      for (final word in ['SharePoint', 'Graph', 'http', 'fetch', 'PUT']) {
+        expect(tool.description, isNot(contains(word)), reason: word);
+      }
     });
   });
 
-  group('write_docx on the wire', () {
-    test('reads back the same, never asking a proposal check, since its '
-        'proposal depends on the call', () {
-      final parsed = readBack(_tool);
-      expect(parsed, isNotNull);
-      expect(jsonEncode(parsed!.toJson()), jsonEncode(_tool.toJson()));
+  test('no Markdown past what an expression holds', () {
+    expect(writeDocxMostMarkdown, tel.Text.maxLength);
+    expect(
+      writeDocxMostMarkdown,
+      lessThanOrEqualTo(PlainDocument.maxMarkdownChars),
+    );
+  });
+
+  group('HostSentence', () {
+    test('takes one whole sentence of the host\'s words', () {
+      expect(
+        HostSentence.of('Send it with put_file.')?.sentence,
+        'Send it with put_file.',
+      );
+      expect(HostSentence.of('Café names, naïve résumé.'), isNotNull);
+    });
+
+    test('refuses what is not one whole, visible sentence on one line', () {
+      for (final sentence in [
+        '',
+        'send it.',
+        'Send it',
+        ' Send it.',
+        'Send it.${String.fromCharCode(0x0A)}Then read.',
+        for (final hidden in [
+          0x202E, // right-to-left override
+          0xFE0F, // variation selector
+          0xE0101, // variation selector supplement
+          0x034F, // combining grapheme joiner
+          0x3164, // Hangul filler
+          0x2800, // blank braille pattern
+          0xE000, // private use
+          0x0378, // unassigned
+          0xD800, // lone surrogate
+        ])
+          'Send${String.fromCharCode(hidden)} it.',
+        '${'X' * HostSentence.maxLength}.',
+      ]) {
+        expect(HostSentence.of(sentence), isNull, reason: sentence);
+      }
     });
   });
 }

@@ -1,8 +1,9 @@
 name: is_docx_tools
 description: >-
-  The read_docx and write_docx tools, sent as data: what a Word document is
-  to a model, with the caller supplying only where the documents live.
-version: 0.1.0
+  The docx format tools, sent as data: what the docx reader and writer
+  programs are to a model, and the arguments each run is given. No network:
+  fetching and sending files are other tools'.
+version: 0.2.0
 repository: https://github.com/intersyntactic/docx_module
 
 resolution: workspace
@@ -12,13 +13,10 @@ environment:
 
 dependencies:
   checked_json: ^0.7.6
-  is_account_vocabulary: ^0.2.0
-  is_action_vocabulary: ^0.4.0
   is_docx_module: ^0.5.0
+  is_program_request_vocabulary: ^0.8.0
   is_tool_definition_vocabulary: ^0.13.1
   is_tool_expression_vocabulary: ^0.3.0
-  is_web_address_vocabulary: ^0.4.4
-  is_web_request_vocabulary: ^0.13.2
 
 dev_dependencies:
   is_tool_expression_language: ^0.3.0
