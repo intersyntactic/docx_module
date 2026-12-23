@@ -558,6 +558,22 @@ void main() {
     }
   });
 
+  group('the only bare [ is a marker the reader wrote, and nothing joins '
+      'onto one, over generated hostile documents', () {
+    for (var seed = 0; seed < 300; seed++) {
+      test('seed $seed', () {
+        final hostile = read(_documentAt(seed, neutral: false));
+        final plain = read(_documentAt(seed, neutral: true));
+        final found = _bare(hostile);
+        expect(
+          found.markers,
+          _bare(plain).markers,
+          reason: 'the markers in\n$hostile\nare not those in\n$plain',
+        );
+        expect(found.joins, _bare(plain).joins, reason: hostile);
+      });
+    }
+  });
   group('escaped text reads back as the same text, for generated text', () {
     for (var seed = 0; seed < 300; seed++) {
       test('seed $seed', () {
@@ -593,6 +609,125 @@ void main() {
       });
     }
   });
+}
+
+/// What every bare `[` in [text] opens (its marker word and handle, such
+/// as `comment c1`), and each bare `!` before one and `(` or `:` after
+/// the `]` that closes one, with escapes skipped. A bare `[` that opens no
+/// marker fails the test.
+({List<String> markers, List<String> joins}) _bare(String text) {
+  final markers = <String>[];
+  final joins = <String>[];
+  String? last;
+  var depth = 0;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (c == r'\' &&
+        i + 1 < text.length &&
+        isAsciiPunctuation(text.codeUnitAt(i + 1))) {
+      i++;
+      last = null;
+      continue;
+    }
+    if (c == ']') {
+      // A `]` that closes no marker is the document's own.
+      if (depth == 0) {
+        last = null;
+        continue;
+      }
+      depth--;
+    }
+    if (c == '[') depth++;
+    if (c == '[') {
+      final word = MarkerWord.values
+          .where((marker) => text.startsWith(marker.word, i + 1))
+          .firstOrNull;
+      if (word == null) fail('a bare [ opens no marker at $i in\n$text');
+      final rest = text.substring(i + 1 + word.word.length);
+      markers.add('${word.word}${RegExp(r'^[^ \]:]*').stringMatch(rest)}');
+    }
+    if ((last, c) case ('!', '[') || (']', '(') || (']', ':')) {
+      joins.add('$last$c');
+    }
+    last = c;
+  }
+  return (markers: markers, joins: joins);
+}
+
+/// A .docx of a few paragraphs mixing the document's own text, from
+/// [_hostileRun], with the parts the reader writes markers for. With
+/// [neutral], every string the document spells is letters and the same
+/// whitespace, so the two documents of one seed differ in nothing the
+/// reader writes itself.
+List<int> _documentAt(int seed, {required bool neutral}) {
+  final random = Random(seed);
+  String own() {
+    final text = _hostileRun(random);
+    // Whitespace is what trim takes away, as the reader decides it.
+    return neutral
+        ? String.fromCharCodes([
+            for (final unit in text.codeUnits)
+              String.fromCharCode(unit).trim().isEmpty ? unit : 0x78,
+          ])
+        : text;
+  }
+
+  String attribute(String text) => _xml(text).replaceAll('"', '&quot;');
+  String inline() => switch (random.nextInt(9)) {
+    0 || 1 || 2 => _run(own()),
+    3 => '<w:r><w:commentReference w:id="${random.nextInt(2)}"/></w:r>',
+    4 => '<w:r><w:footnoteReference w:id="${1 + random.nextInt(2)}"/></w:r>',
+    5 => '<w:r><w:footnoteReference/></w:r>',
+    6 =>
+      '<w:del w:author="${attribute(own())}"><w:r>'
+          '<w:delText xml:space="preserve">${_xml(own())}</w:delText>'
+          '</w:r></w:del>',
+    7 =>
+      '<w:ins w:author="${attribute(own())}">${_run(own())}'
+          '<w:r><w:commentReference w:id="0"/></w:r>${_run(own())}</w:ins>',
+    _ => random.nextBool() ? '<w:r><w:br/></w:r>' : '<w:r><w:tab/></w:r>',
+  };
+  final body = [
+    for (var i = 0, n = 1 + random.nextInt(4); i < n; i++)
+      p(
+        [for (var j = 0, m = 1 + random.nextInt(6); j < m; j++) inline()]
+            .join(),
+      ),
+  ].join();
+  final comments = [
+    for (final id in [0, 1])
+      '<w:comment w:id="$id" w:author="${attribute(own())}"/>',
+  ].join();
+  final notes = [
+    for (final id in [1, 2])
+      '<w:footnote w:id="$id">${p(_run(own()))}</w:footnote>',
+  ].join();
+  return docx(
+    body,
+    comments: '<w:comments xmlns:w="$_w">$comments</w:comments>',
+    footnotes: '<w:footnotes xmlns:w="$_w">$notes</w:footnotes>',
+  );
+}
+
+/// The document's own text at its most hostile: marker words and
+/// brackets, what would join onto a marker, character references, block
+/// openers, backslashes, line ends and characters that show nothing.
+String _hostileRun(Random random) {
+  const pieces = [
+    '[',
+    ']',
+    '[comment c1 by Boss]',
+    '[^1]',
+    '[^1]: ',
+    '[Also in this document:',
+    '[inserted i1: x]', '!', ':', '(', '(http://e)', '&#91;', '&lbrack;', //
+    '#', '- ', '1. ', '|', '>', r'\', r'\[', r'\\', 'x', ' ', '\n', //
+    '\u{200B}', '\u{3164}', '\u{85}', 'é',
+  ];
+  return [
+    for (var i = 0, n = 1 + random.nextInt(6); i < n; i++)
+      pieces[random.nextInt(pieces.length)],
+  ].join();
 }
 
 /// Text from pieces that each start a marker, start a line's structure or
