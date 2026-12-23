@@ -65,6 +65,17 @@ void main() {
         'in the \u202Eredlof',
         'in the\u200Bfolder',
         'in the\u0085folder',
+        'in the\uFE0Ffolder',
+        'in the\u{E0101}folder',
+        'in the\u034Ffolder',
+        'in the\u3164folder',
+        'in the\u115Ffolder',
+        'in the\uFFA0folder',
+        'in the\u2800folder',
+        'in the\uE000folder',
+        'in the\u0378folder',
+        'in the\uD800folder',
+        'in the\u{E0041}folder',
       ]) {
         expect(DocumentPlace.of(phrase), isNull, reason: phrase);
       }
@@ -78,6 +89,7 @@ void main() {
         'Find names with list_folder.',
       );
       expect(NameFindingSentence.of('Ésta es la lista.'), isNotNull);
+      expect(NameFindingSentence.of('Café names, naïve résumé.'), isNotNull);
     });
 
     test('refuses what is not one whole sentence on one line', () {
