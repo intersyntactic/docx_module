@@ -125,9 +125,9 @@ final class WordNumbering {
   }
 
   /// Counts the next paragraph of list [id] at [level], and gives its
-  /// label: `-` for a bullet, `''` for a level with no number, or null when
-  /// [id] names no list, which is how Word turns numbering off.
-  String? next(int id, int level) {
+  /// label: null when the level shows none, or when [id] names no list,
+  /// which is how Word turns numbering off.
+  ListLabel? next(int id, int level) {
     final instance = _instances[id];
     if (instance == null || level < 0 || level >= _depth) return null;
     final levels = {..._definitions[instance.definition] ?? {}};
@@ -154,22 +154,44 @@ final class WordNumbering {
     }
 
     return switch (current.format) {
-      _Format.bullet => '-',
-      _Format.none => '',
+      _Format.bullet => const Bullet(),
+      _Format.none => null,
       _Format.decimal ||
       _Format.decimalZero ||
       _Format.lowerLetter ||
       _Format.upperLetter ||
       _Format.lowerRoman ||
-      _Format.upperRoman => current.label.replaceAllMapped(_placeholder, (
-        match,
-      ) {
-        final index = int.parse(match[1]!) - 1;
-        final other = levels[index];
-        return (other?.format ?? _Format.decimal).write(
-          counts[index] ?? other?.start ?? 0,
-        );
-      }),
+      _Format.upperRoman => Numbered.parse(
+        current.label.replaceAllMapped(_placeholder, (match) {
+          final index = int.parse(match[1]!) - 1;
+          final other = levels[index];
+          return (other?.format ?? _Format.decimal).write(
+            counts[index] ?? other?.start ?? 0,
+          );
+        }),
+      ),
     };
   }
+}
+
+/// What Word shows before a list item.
+sealed class ListLabel {
+  const ListLabel();
+}
+
+/// A bullet, whatever character the document draws it with.
+final class Bullet extends ListLabel {
+  const Bullet();
+}
+
+/// A number, as the level's text writes it, such as `1.` or `(iii)`: the
+/// document's own text around the number.
+final class Numbered extends ListLabel {
+  const Numbered._(this.text);
+
+  /// [text] as a number's label, or null when it is empty, which shows no
+  /// number.
+  static Numbered? parse(String text) => text.isEmpty ? null : Numbered._(text);
+
+  final String text;
 }

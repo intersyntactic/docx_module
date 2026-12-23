@@ -129,6 +129,14 @@ built, so no entity is expanded). The reasons are a closed set with no text
 from the file in them; the message may name parts of the file and is for a
 person, not a model or a log.
 
+The file's own text can't pass for the reader's markers or structure.
+Every `[` in it, the first character of a line that can
+open a Markdown block (a heading, list item, table row, rule, quote, HTML
+or code fence), whatever follows it, and a backslash before punctuation
+are each escaped with a backslash, as
+`backslashEscapingSentence` says in one sentence for a tool description to
+quote: `\[comment c1 by X]`, `\# Heading`, `1\. Item`.
+
 ## Writing one
 
 ```dart
@@ -146,7 +154,9 @@ line number, so a model that wrote it can fix it: lazy continuation, setext
 headings and thematic breaks, code, quotes, HTML, bold, italic, links and
 images, two lists in a row (which the reader shows as one), mixed list kinds
 at one level, ragged or one-column tables, and text the reader would show as
-one of its own markers.
+one of its own markers. Text is escaped as the reader escapes it, so
+`\[comment c1]` writes the words `[comment c1]` and `\# x` a paragraph
+`# x`.
 
 `writeDocx` writes six stored parts in a fixed order, in a zip it builds
 itself, dated 1 January 1980 with no extra fields, so the same document and

@@ -84,11 +84,14 @@ final class CommentPart extends DocumentPart {
   /// Null when the document records none.
   final RecordedTime? date;
 
-  /// The comment's own words, which may be empty.
+  /// The comment's own words, which may be empty, read as the body is: in
+  /// light Markdown with the reader's markers, and the comment's own text
+  /// escaped as `backslashEscapingSentence` says.
   final String text;
 
   /// The document's text the comment is anchored to, which may run across
-  /// paragraphs and include deleted text. Null for a comment on a point.
+  /// paragraphs and include deleted text, as the document holds it: no
+  /// markers and no escaping. Null for a comment on a point.
   final String? anchoredText;
 
   /// The comment this one replies to; null for one that starts a thread.
@@ -135,8 +138,9 @@ final class InsertionPart extends DocumentPart {
   /// Null when the document records none.
   final RecordedTime? date;
 
-  /// The text inserted, now in the document. Empty when what was inserted
-  /// is not text, such as an image.
+  /// The text inserted, now in the document, as the document holds it: no
+  /// markers and no escaping. Empty when what was inserted is not text,
+  /// such as an image.
   final String text;
 
   @override
@@ -168,8 +172,8 @@ final class DeletionPart extends DocumentPart {
   /// Null when the document records none.
   final RecordedTime? date;
 
-  /// The text deleted, no longer in the document. Empty when what was
-  /// deleted is not text.
+  /// The text deleted, no longer in the document, as the document held it:
+  /// no markers and no escaping. Empty when what was deleted is not text.
   final String text;
 
   @override

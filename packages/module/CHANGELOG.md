@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.4.0
+
+The reader escapes a document's own text, so a stranger's file can't type
+one of its markers (`[comment c1 by …]`, `[Also in this document: …]`) or
+a heading, list item or table row of its own. Breaking:
+
+- In `PlainDocument.parse` (write_docx's input), a backslash before an
+  ASCII punctuation character writes that character, and any other
+  backslash is itself: `\[comment c1]` is the words `[comment c1]`, `\#` a
+  `#`, `\\` one backslash.
+- `WordDocument.read` writes the document's own text escaped by the same
+  rule: a `\` before punctuation or a line end as `\\`; a `&` that starts
+  a character reference, such as `&#91;`, as `\&`; a `!` just before
+  one of its markers, and a `:` or `(` just after one, with a `\` before
+  it, so none joins a marker into a link, an image or a note's line;
+  every `[` as `\[` (so the only
+  bare `[` is one of the reader's own markers, however a forged one is
+  spelled), and the first character of a line when it can open a Markdown
+  block (one of `` #-*+|><=_~:`[ ``), whatever follows it, with a `\`
+  before it; or the `.` or `)` after a number that starts a line. So
+  `#hashtag` reads as `\#hashtag`. A paragraph's runs and the reader's
+  markers between them are escaped in one pass, so nothing spelled across
+  runs or around a marker gets past, and a backslash just before a marker
+  is doubled. A line starts after a line feed, carriage return, vertical
+  tab, form feed, U+001C to U+001E, U+0085, U+2028 or U+2029, past anything
+  `String.trim` takes away and any character that shows nothing: a format
+  character (a zero-width space, a word joiner, an invisible tag), anything
+  Unicode says may be ignored (a combining grapheme joiner, a variation
+  selector, a Hangul filler), or the blank braille pattern. A list item's number text, which the
+  file spells, is escaped as the start of its line unless it starts with
+  a digit.
+  `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
+  d.render()` still holds.
+- A comment part's `text` is read as the body is, markers and escaping
+  included; its `anchoredText`, and a tracked change's `text`, are as the
+  document holds them, with neither.
+- In a table row, `\` before any punctuation is read as a pair before the
+  row is cut into cells, so `\\|` is a backslash and then a new cell.
+- `TextWindow.of` never starts a window between an escaping backslash and
+  what it escapes (it starts after the escaped character), and ends one
+  character early rather than end there. A window of one character can
+  still end on the backslash, so the next one skips the escaped character.
+- `DocxWindowAnswer.answers` takes a window that starts at the request's
+  offset or one after it, for an offset that parts an escape.
+- `**`, `__`, a backtick and `[x](y)` are still refused as formatting in
+  `PlainDocument.parse`, escaped or not, and so are U+0085, U+2028 and
+  U+2029 with the other control characters, since a block is one line.
+- Only an ASCII `[` can start one of the reader's markers. A look-alike
+  bracket, such as a fullwidth `［`, is the document's own text and is left
+  as it is, since a backslash escapes only ASCII punctuation.
+- A heading whose own text ends in ` #` keeps it, though Markdown would
+  read it as a closing sequence.
+- Two line breaks in a paragraph, then four spaces, read in Markdown as an
+  indented code block. The first character after the spaces is still
+  escaped, and markers are escaped anywhere, so it forges neither.
+
+Added:
+
+- `backslashEscapingSentence`, the rule in one sentence, for the
+  descriptions of tools that hand this text to a model or take Markdown
+  from one.
+
 ## 0.3.0
 
 For r4's docx read and write. Breaking:

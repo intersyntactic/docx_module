@@ -1,5 +1,7 @@
 import 'package:checked_json/checked_json.dart' show isInterchangeText;
 
+import 'body_text_escaping.dart';
+
 /// Why Markdown was refused as a [PlainDocument]. A closed set, so the
 /// reason can go back to the model that wrote the Markdown with no text of
 /// its own in it beyond a line number.
@@ -32,7 +34,8 @@ enum MarkdownRefusalReason {
   /// A line that starts with `<`, as HTML does.
   html,
 
-  /// Bold, italic or code (`**`, `__`, a backtick), a link or an image.
+  /// Bold, italic or code (`**`, `__`, a backtick), a link or an image,
+  /// escaped or not.
   formatting,
 
   /// More than six `#`.
@@ -41,12 +44,13 @@ enum MarkdownRefusalReason {
   /// A heading, list item or paragraph with no words.
   emptyText,
 
-  /// A control character other than a tab, a lone surrogate or a
+  /// A control character other than a tab, a line or paragraph separator
+  /// or next line (a block is one line), a lone surrogate or a
   /// noncharacter.
   unwritableCharacter,
 
   /// Text the reader would show as one of its own markers, such as
-  /// `[comment c1]` or `[^1]`.
+  /// `[comment c1]` or `[^1]`. Escaped, as `\[comment c1]`, it is text.
   looksLikeMarker,
 
   /// A list item indented by other than two spaces a level, or more than
@@ -100,8 +104,8 @@ final class PlainDocument {
   ///
   /// A block is a heading line, a run of list item lines, a run of table
   /// lines or one paragraph line, and blocks are a blank line apart. Text
-  /// is literal: there is no escaping, except `\|` for a `|` in a table
-  /// cell.
+  /// is escaped as [backslashEscapingSentence] says, and `\|` is a `|` in a
+  /// table cell.
   factory PlainDocument.parse(String markdown) {
     if (markdown.length > maxMarkdownChars) {
       throw MarkdownRefused(MarkdownRefusalReason.tooLarge, 0);
@@ -183,20 +187,21 @@ final class PlainDocument {
     return Paragraph._(_text(line, number));
   }
 
-  /// [raw] trimmed, as the reader trims a paragraph, and checked.
+  /// [raw] trimmed, as the reader trims a paragraph, unescaped and checked.
   static String _text(String raw, int number) {
-    final text = raw.trim();
-    if (text.isEmpty) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
       throw MarkdownRefused(MarkdownRefusalReason.emptyText, number);
+    }
+    final text = unescapedBodyText(trimmed);
+    if (text == null) {
+      throw MarkdownRefused(MarkdownRefusalReason.looksLikeMarker, number);
     }
     if (_unwritable.hasMatch(text) || !isInterchangeText(text)) {
       throw MarkdownRefused(MarkdownRefusalReason.unwritableCharacter, number);
     }
     if (_formatting.hasMatch(text)) {
       throw MarkdownRefused(MarkdownRefusalReason.formatting, number);
-    }
-    if (_marker.hasMatch(text)) {
-      throw MarkdownRefused(MarkdownRefusalReason.looksLikeMarker, number);
     }
     return text;
   }
@@ -205,11 +210,8 @@ final class PlainDocument {
 final _listItem = RegExp(r'^( *)([-*+]|[0-9]{1,9}[.)]) (.*)$');
 final _heading = RegExp(r'^(#+)(?: (.*)|$)');
 final _rule = RegExp(r'^(=+|-{3,}|\*{3,}|_{3,})\s*$');
-final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F]');
+final _unwritable = RegExp('[\u0000-\u0008\u000A-\u001F\u0085\u2028\u2029]');
 final _formatting = RegExp(r'\*\*|__|`|!?\[[^\]]*\]\(');
-final _marker = RegExp(
-  r'\[(\^|comment |deleted |inserted |equation |image |chart |Also in this document:)',
-);
 final _separatorCell = RegExp(r'^:?-+:?$');
 
 /// One block of a [PlainDocument].
@@ -228,7 +230,7 @@ final class Heading extends PlainBlock {
   final String text;
 
   @override
-  String render() => '${'#' * level} $text';
+  String render() => '${'#' * level} ${escapedBodyText(text)}';
 }
 
 /// A paragraph: one line of words.
@@ -238,7 +240,7 @@ final class Paragraph extends PlainBlock {
   final String text;
 
   @override
-  String render() => text;
+  String render() => escapedBodyText(text);
 }
 
 /// Whether a list numbers its items or bullets them.
@@ -280,7 +282,7 @@ final class ItemList extends PlainBlock {
   List<String> _lines(int depth) => [
     for (final (i, item) in items.indexed) ...[
       '${'  ' * depth}${kind == ListKind.ordered ? '${i + 1}.' : '-'} '
-          '${item.text}',
+          '${escapedBodyText(item.text)}',
       ...?item.nested?._lines(depth + 1),
     ],
   ];
@@ -367,7 +369,7 @@ final class Table extends PlainBlock {
   @override
   String render() {
     String line(Iterable<String> cells) =>
-        '| ${cells.map((c) => c.replaceAll('|', r'\|')).join(' | ')} |';
+        '| ${cells.map((c) => escapedBars(escapedBodyText(c))).join(' | ')} |';
     return [
       line(rows.first),
       '| ${List.filled(width, '---').join(' | ')} |',
@@ -412,21 +414,20 @@ final class Table extends PlainBlock {
     return Table._(List.unmodifiable(rows.map(List<String>.unmodifiable)));
   }
 
-  /// The cells of a `| a | b |` row, each trimmed, with `\|` read as `|`.
+  /// The cells of a `| a | b |` row, each trimmed and still escaped: a `|`
+  /// that no backslash escapes parts two cells.
   static List<String> _cells(String line, int number) {
     final trimmed = line.trimRight();
-    if (!trimmed.endsWith('|') ||
-        trimmed.endsWith(r'\|') ||
-        trimmed.length < 2) {
-      throw MarkdownRefused(MarkdownRefusalReason.tableRowWidth, number);
-    }
     final cells = <String>[];
     final cell = StringBuffer();
-    for (var i = 1; i < trimmed.length - 1; i++) {
+    for (var i = 1; i < trimmed.length; i++) {
       final unit = trimmed.codeUnitAt(i);
-      if (unit == _backslash && trimmed.codeUnitAt(i + 1) == _bar) {
-        cell.writeCharCode(_bar);
-        i++;
+      if (unit == _backslash &&
+          i + 1 < trimmed.length &&
+          isAsciiPunctuation(trimmed.codeUnitAt(i + 1))) {
+        cell
+          ..writeCharCode(unit)
+          ..writeCharCode(trimmed.codeUnitAt(++i));
       } else if (unit == _bar) {
         cells.add(cell.toString().trim());
         cell.clear();
@@ -434,7 +435,10 @@ final class Table extends PlainBlock {
         cell.writeCharCode(unit);
       }
     }
-    cells.add(cell.toString().trim());
+    // A row ends at a `|`, so nothing is left after the last one.
+    if (cells.isEmpty || cell.isNotEmpty) {
+      throw MarkdownRefused(MarkdownRefusalReason.tableRowWidth, number);
+    }
     return cells;
   }
 }
