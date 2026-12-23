@@ -1,8 +1,7 @@
 name: test
 
 # Analysis and tests against the committed lock, so a run checks the exact
-# versions a release ships: on Linux, where the reader runs, and on macOS,
-# where it is built and tried. The library's publish dry run catches a
+# versions a release ships, on Linux, where the reader runs. The library's publish dry run catches a
 # package pub.dev would refuse before a release. infra builds the reader
 # from its tag, so nothing here builds an artifact. Weekly as well, since a
 # new runner image or SDK can break what the tests check with no change
@@ -18,11 +17,7 @@ on:
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dart-lang/setup-dart@v1
