@@ -27,7 +27,8 @@ final class NameFindingSentence {
 
   /// [sentence], or null unless it is one line of the host's text as
   /// [isOneLineOfHostText] says, at most [maxLength] long, starting with a
-  /// capital letter and ending with a full stop.
+  /// capital letter and ending with a full stop, as an English sentence
+  /// does: the descriptions around it are English.
   static NameFindingSentence? of(String sentence) =>
       isOneLineOfHostText(sentence, maxLength: maxLength) &&
           _startsWithCapital.hasMatch(sentence) &&

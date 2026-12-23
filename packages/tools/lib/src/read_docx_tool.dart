@@ -113,11 +113,7 @@ final class ReadDocxTool {
       }),
       'account': constant(encodeAccount(document.account)),
       'keep': constant(encodeBodyToKeep(BodyToKeep.none)),
-      'readAs': record({
-        'offset': parameter(_offset),
-        'maxChars': parameter(_maxChars),
-        'reader': constant(_releaseJson(reader)),
-      }),
+      'readAs': _windowCutBy(reader),
     }),
   );
 }
@@ -125,7 +121,7 @@ final class ReadDocxTool {
 /// The longest document name either tool takes, in code points.
 const maxNameLength = 250;
 
-/// [bound], which whoever hosts the tool set, as a bound a refusal may
+/// [bound], which whoever hosts the tool sets, as a bound a refusal may
 /// repeat: the model wrote none of it.
 VouchedNumber hostWrote(int bound) =>
     VouchedJsonValue.notWrittenBySender(JsonValue.parse(bound))
@@ -136,12 +132,19 @@ final _offset = ParameterName.of(_offsetField);
 const _maxCharsField = 'maxChars';
 final _maxChars = ParameterName.of(_maxCharsField);
 
-/// [release] as a window's wire spells it.
-Object? _releaseJson(ProgramRelease release) =>
-    (JsonObject.parse(
-              encodeTextWindow(
-                TextWindow.of(offset: 0, maxChars: 1, reader: release)!,
-              ),
-            ) ??
-            (throw StateError('a window encodes as an object')))
-        .raw('reader');
+/// A window cut by [reader] from the call's `offset` and `maxChars`, each
+/// field but those two spelled by the wire encoder.
+Expression _windowCutBy(ProgramRelease reader) {
+  final fields =
+      JsonObject.parse(
+        encodeTextWindow(
+          TextWindow.of(offset: 0, maxChars: 1, reader: reader)!,
+        ),
+      ) ??
+      (throw StateError('a window encodes as an object'));
+  return record({
+    for (final MapEntry(:key, :value) in fields.entries) key: constant(value),
+    _offsetField: parameter(_offset),
+    _maxCharsField: parameter(_maxChars),
+  });
+}

@@ -10,10 +10,11 @@ import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 final class WordDocumentAddress {
   const WordDocumentAddress._(this.origin, this.template, this.account);
 
-  /// The address, or null unless [template]'s only hole is [hole] and the
-  /// rest of its segment is `.docx`, or `.docx:` where a path syntax goes
-  /// on after a name, so a name the model gives is always a `.docx`
-  /// file's.
+  /// The address, or null unless [template]'s only hole is [hole], at the
+  /// start of its segment, and the rest of that segment is `.docx` with
+  /// nothing after it in the path, or `.docx:` where a path syntax goes on
+  /// after an item's name. So the file a name gives is always the model's
+  /// name and `.docx`.
   static WordDocumentAddress? of({
     required Origin origin,
     required PathTemplate template,
@@ -40,13 +41,19 @@ bool _holeNamesDocxFile(PathTemplate template) {
     return false;
   }
   final opening = '{${WordDocumentAddress.holeName}}';
-  for (final segment in template.value.split('?').first.split('/')) {
-    final at = segment.indexOf(opening);
-    if (at < 0) continue;
-    return _afterTheHole.contains(segment.substring(at + opening.length));
-  }
-  return false;
+  final segments = template.value.split('?').first.split('/');
+  final at = segments.indexWhere((s) => s.startsWith(opening));
+  if (at < 0) return false;
+  final after = segments[at].substring(opening.length);
+  final last = at == segments.length - 1;
+  return (_endsTheFileName.contains(after) && last) ||
+      _endsTheItemName.contains(after);
 }
 
-/// What may follow the hole in its segment.
-const _afterTheHole = {'.docx', '.docx:'};
+/// What may follow the hole when its segment is the path's last: the
+/// file's whole name is the model's name and `.docx`.
+const _endsTheFileName = {'.docx'};
+
+/// What may follow the hole where a path syntax goes on after an item's
+/// name, as in `…:/{name}.docx:/content`.
+const _endsTheItemName = {'.docx:'};

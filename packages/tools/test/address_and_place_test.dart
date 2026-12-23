@@ -14,7 +14,6 @@ void main() {
   group('WordDocumentAddress', () {
     test('takes a template whose one hole, name, comes right before the .docx that ends a file name', () {
       expect(_at('/files/{name}.docx'), isNotNull);
-      expect(_at('/files/report-{name}.docx'), isNotNull);
       expect(_at('$folderPath:/{name}.docx:/content'), isNotNull);
       expect(_at('$folderPath:/{name}.docx:/content?a=b'), isNotNull);
       expect(_at('/files/{name}.docx:'), isNotNull);
@@ -29,6 +28,9 @@ void main() {
         '/files/{name}.txt',
         '/files/{name}-old.docx',
         '/files/{name}/content.docx',
+        '/files/report-{name}.docx',
+        '/files/{name}.docx/content',
+        '/files/{name}.docx/versions/1',
       ]) {
         expect(_at(template), isNull, reason: template);
       }
