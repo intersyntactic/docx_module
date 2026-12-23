@@ -31,9 +31,9 @@ String _inMarker(String text) =>
     escapedMarkerText(text.replaceAll(_whitespaceRun, ' '));
 
 /// The words of a paragraph or a marker as they are read: the document's own
-/// text, escaped as a whole once it is all in, and the reader's markers
-/// between it, written as they are. Escaping the text as a whole catches a
-/// marker or a heading spelled across several runs.
+/// text and the reader's markers between it, escaped in one pass once all
+/// are in, so that nothing spelled across runs or around a marker escapes
+/// it.
 final class _Words {
   _Words({required this.inMarker});
 
@@ -41,43 +41,19 @@ final class _Words {
   /// escaped.
   final bool inMarker;
 
-  final _out = StringBuffer();
-  final _text = StringBuffer();
+  final _pieces = <TextPiece>[];
 
-  bool get isEmpty => _out.isEmpty && _text.isEmpty;
+  bool get isEmpty => _pieces.every((piece) => piece.text.isEmpty);
 
   /// Some of the document's own text.
-  void text(String text) => _text.write(text);
+  void text(String text) => _pieces.add((text: text, isMarker: false));
 
   /// One of the reader's markers.
-  void marker(String marker) {
-    _flush();
-    _out.write(marker);
-  }
-
-  void _flush() {
-    if (_text.isEmpty) return;
-    final text = _text.toString();
-    _text.clear();
-    _out.write(
-      inMarker
-          ? escapedMarkerText(text)
-          : escapedBodyText(text, atLineStart: _atLineStart),
-    );
-  }
-
-  /// Whether what is written so far ends at the start of a line, past any
-  /// spaces.
-  bool get _atLineStart {
-    final written = _out.toString();
-    return written.substring(written.lastIndexOf('\n') + 1).trim().isEmpty;
-  }
+  void marker(String marker) => _pieces.add((text: marker, isMarker: true));
 
   @override
-  String toString() {
-    _flush();
-    return _out.toString();
-  }
+  String toString() =>
+      escapedPieces(_pieces, inMarker: inMarker, atLineStart: !inMarker);
 }
 
 /// The two kinds of note, each with the marker its labels start with.
@@ -323,15 +299,26 @@ final class WordText {
       _inline(child, words, inside);
     }
     final text = words.toString().trim();
-    final numbered = label == null || label.isEmpty
+    // The label is the document's own text: after a heading's `#`, or
+    // first on a list item's line.
+    String numbered({required bool atLineStart}) =>
+        label == null || label.isEmpty
         ? ''
-        : '${escapedBodyText(label, atLineStart: false)} ';
+        : '${escapedBodyText(label, atLineStart: atLineStart)} ';
     return [
       if (text.isNotEmpty)
         if (outline != null && outline < 9)
-          (text: '${'#' * (outline + 1)} $numbered$text', listItem: false)
-        else if (numbered.isNotEmpty)
-          (text: '${'  ' * level}$numbered$text', listItem: true)
+          (
+            text:
+                '${'#' * (outline + 1)} '
+                '${numbered(atLineStart: false)}$text',
+            listItem: false,
+          )
+        else if (label != null && label.isNotEmpty)
+          (
+            text: '${'  ' * level}${numbered(atLineStart: true)}$text',
+            listItem: true,
+          )
         else
           (text: text, listItem: false),
       ...inside,
@@ -368,11 +355,12 @@ final class WordText {
     if (width == 0) return const [];
     if (width == 1) return [for (final row in rows) ...row.expand((c) => c)];
 
-    String cellText(List<_Block> blocks) => blocks
-        .map((b) => b.text)
-        .join(' ')
-        .replaceAll(RegExp(r'\s*\n\s*'), ' ')
-        .replaceAll('|', r'\|');
+    String cellText(List<_Block> blocks) => escapedBars(
+      blocks
+          .map((b) => b.text)
+          .join(' ')
+          .replaceAll(RegExp('\\s*[\r\n\u2028\u2029]\\s*'), ' '),
+    );
     String line(Iterable<String> cells) => '| ${cells.join(' | ')} |';
     final lines = [
       for (final row in rows)

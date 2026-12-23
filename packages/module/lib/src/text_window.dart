@@ -1,3 +1,5 @@
+import 'body_text_escaping.dart';
+
 /// Part of a text: the characters from [start] up to [end] of [total].
 ///
 /// A character is a Unicode scalar value (a rune), so a window never splits
@@ -11,6 +13,12 @@ final class TextWindow {
   /// half, when it has one, so a paragraph is not cut mid-sentence. An
   /// [offset] past the end gives an empty window at the end, so a reader
   /// can see where the text stops.
+  ///
+  /// A window never starts between an escaping backslash and what it
+  /// escapes, which would show an escaped `[comment` or `#` as the reader's
+  /// own: it starts after the escaped character instead. It ends one
+  /// character early rather than end there, when it can, so the next
+  /// window seldom has to.
   factory TextWindow.of(
     String whole, {
     required int offset,
@@ -18,11 +26,15 @@ final class TextWindow {
   }) {
     final characters = whole.runes.toList();
     final total = characters.length;
-    final start = offset.clamp(0, total);
+    var start = offset.clamp(0, total);
+    if (start < total && splitsEscape(characters, start)) start++;
     var end = (start + maxChars).clamp(start, total);
     if (end < total) {
       final lineBreak = characters.lastIndexOf(_lineFeed, end - 1);
       if (lineBreak >= start + maxChars ~/ 2) end = lineBreak + 1;
+    }
+    if (end < total && end - 1 > start && splitsEscape(characters, end)) {
+      end--;
     }
     return TextWindow._(
       String.fromCharCodes(characters, start, end),

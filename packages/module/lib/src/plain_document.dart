@@ -34,7 +34,8 @@ enum MarkdownRefusalReason {
   /// A line that starts with `<`, as HTML does.
   html,
 
-  /// Bold, italic or code (`**`, `__`, a backtick), a link or an image.
+  /// Bold, italic or code (`**`, `__`, a backtick), a link or an image,
+  /// escaped or not.
   formatting,
 
   /// More than six `#`.
@@ -367,7 +368,7 @@ final class Table extends PlainBlock {
   @override
   String render() {
     String line(Iterable<String> cells) =>
-        '| ${cells.map((c) => escapedBodyText(c).replaceAll('|', r'\|')).join(' | ')} |';
+        '| ${cells.map((c) => escapedBars(escapedBodyText(c))).join(' | ')} |';
     return [
       line(rows.first),
       '| ${List.filled(width, '---').join(' | ')} |',
@@ -412,21 +413,20 @@ final class Table extends PlainBlock {
     return Table._(List.unmodifiable(rows.map(List<String>.unmodifiable)));
   }
 
-  /// The cells of a `| a | b |` row, each trimmed, with `\|` read as `|`.
+  /// The cells of a `| a | b |` row, each trimmed and still escaped: a `|`
+  /// that no backslash escapes parts two cells.
   static List<String> _cells(String line, int number) {
     final trimmed = line.trimRight();
-    if (!trimmed.endsWith('|') ||
-        trimmed.endsWith(r'\|') ||
-        trimmed.length < 2) {
-      throw MarkdownRefused(MarkdownRefusalReason.tableRowWidth, number);
-    }
     final cells = <String>[];
     final cell = StringBuffer();
-    for (var i = 1; i < trimmed.length - 1; i++) {
+    for (var i = 1; i < trimmed.length; i++) {
       final unit = trimmed.codeUnitAt(i);
-      if (unit == _backslash && trimmed.codeUnitAt(i + 1) == _bar) {
-        cell.writeCharCode(_bar);
-        i++;
+      if (unit == _backslash &&
+          i + 1 < trimmed.length &&
+          isAsciiPunctuation(trimmed.codeUnitAt(i + 1))) {
+        cell
+          ..writeCharCode(unit)
+          ..writeCharCode(trimmed.codeUnitAt(++i));
       } else if (unit == _bar) {
         cells.add(cell.toString().trim());
         cell.clear();
@@ -434,7 +434,10 @@ final class Table extends PlainBlock {
         cell.writeCharCode(unit);
       }
     }
-    cells.add(cell.toString().trim());
+    // A row ends at a `|`, so nothing is left after the last one.
+    if (cells.isEmpty || cell.isNotEmpty) {
+      throw MarkdownRefused(MarkdownRefusalReason.tableRowWidth, number);
+    }
     return cells;
   }
 }

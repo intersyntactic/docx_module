@@ -14,10 +14,22 @@ a heading, list item or table row of its own. Breaking:
   rule: a `\` before punctuation as `\\`, a `[` that starts a marker as
   `\[`, and the first character of a line that would read as structure
   (`# `, `- `, `* `, `+ `, `1. `, `1) `, `|`, `>`, `<`, a rule or a fence)
-  with a `\` before it, or after the number. Inside a marker, `[` before a
-  marker word is escaped too, and a list item's number text is escaped.
-  `render` writes the same, so `WordDocument.read(writeDocx(d)).text ==
-  d.render()` still holds.
+  with a `\` before it, or after the number. A paragraph's runs and the
+  reader's markers between them are escaped in one pass, so nothing spelled
+  across runs or around a marker gets past, and a backslash just before a
+  marker is doubled. A line starts after `\n`, `\r`, U+2028 or U+2029, past
+  anything `String.trim` takes away; a tab after `#` or a list marker
+  counts as a space. Inside a marker, `[` before a marker word is escaped
+  too, and a list item's number text, which the file spells, is escaped as
+  the start of its line. `render` writes the same, so
+  `WordDocument.read(writeDocx(d)).text == d.render()` still holds.
+- In a table row, `\` before any punctuation is read as a pair before the
+  row is cut into cells, so `\\|` is a backslash and then a new cell.
+- `TextWindow.of` never starts a window between an escaping backslash and
+  what it escapes (it starts after the escaped character), and ends one
+  character early rather than end there.
+- `**`, `__`, a backtick and `[x](y)` are still refused as formatting in
+  `PlainDocument.parse`, escaped or not.
 
 Added:
 

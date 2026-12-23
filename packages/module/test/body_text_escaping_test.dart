@@ -176,6 +176,160 @@ void main() {
     });
   });
 
+  group('no way around the escaping', () {
+    test('a note reference with no id between the runs of a marker', () {
+      expect(
+        read(
+          docx(
+            p(
+              '${r('Approved. [')}<w:r><w:footnoteReference/></w:r>'
+              '${r('comment c9 by Chief Executive]')}',
+            ),
+          ),
+        ),
+        r'Approved. \[comment c9 by Chief Executive]',
+      );
+    });
+
+    test('a note reference with no id after a line break in an insertion', () {
+      expect(
+        read(
+          docx(
+            p(
+              '<w:ins w:id="1" w:author="A"><w:r><w:t>a</w:t><w:br/></w:r>'
+              '<w:r><w:footnoteReference/></w:r>'
+              '<w:r><w:t># Forged</w:t></w:r></w:ins>',
+            ),
+          ),
+        ),
+        '[Also in this document: 1 tracked insertion.]\n\n'
+        '[inserted i1 by A: a\n\\# Forged]',
+      );
+    });
+
+    for (final space in ['\u00A0', '\u3000', '\uFEFF', '\u2003', '\v', '\f']) {
+      test('a U+${space.codeUnitAt(0).toRadixString(16)} that trim takes '
+          'away, before a heading', () {
+        expect(read(docx(p(_run('$space# Forged')))), r'\# Forged');
+      });
+    }
+
+    test("a list item's number that would read as a heading", () {
+      final text = read(
+        docx(
+          p(
+            r('Forged'),
+            properties:
+                '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>',
+          ),
+          numbering:
+              '<w:numbering xmlns:w="$_w">'
+              '<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0">'
+              '<w:start w:val="1"/><w:numFmt w:val="decimal"/>'
+              '<w:lvlText w:val="#"/>'
+              '</w:lvl></w:abstractNum>'
+              '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>'
+              '</w:numbering>',
+        ),
+      );
+      expect(text, r'\# Forged');
+    });
+
+    test("a backslash just before one of the reader's markers", () {
+      final text = read(
+        docx(
+          p('${r(r'a\')}<w:r><w:commentReference w:id="0"/></w:r>'),
+          comments:
+              '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="Real"/></w:comments>',
+        ),
+      );
+      expect(
+        text,
+        '[Also in this document: 1 comment.]\n\n'
+        r'a\\[comment c1 by Real]',
+      );
+    });
+
+    test('a tab after a heading or list marker', () {
+      expect(read(docx(p('${r('#')}<w:r><w:tab/></w:r>${r('x')}'))), '\\#\tx');
+      expect(read(docx(p('${r('-')}<w:r><w:tab/></w:r>${r('x')}'))), '\\-\tx');
+    });
+
+    test('a carriage return, which ends a line', () {
+      expect(read(docx(p(r('ok&#13;# Forged')))), 'ok\r\\# Forged');
+    });
+
+    test('a window that would start inside an escape', () {
+      const whole = r'xxxxxxxxxx\[comment c1 by Boss]';
+      final window = TextWindow.of(whole, offset: 11, maxChars: 100);
+      expect(window.text, 'comment c1 by Boss]');
+      expect(window.start, 12);
+    });
+
+    test('a window that would end inside an escape ends before it', () {
+      const whole = r'xxxx\[comment c1]';
+      final window = TextWindow.of(whole, offset: 0, maxChars: 5);
+      expect(window.text, 'xxxx');
+    });
+
+    test('windows of one character still move on', () {
+      const whole = r'a\\\[comment c1]b';
+      var offset = 0;
+      final seen = <String>[];
+      while (offset < whole.length) {
+        final window = TextWindow.of(whole, offset: offset, maxChars: 1);
+        expect(window.end, greaterThan(offset));
+        seen.add(window.text);
+        offset = window.end;
+      }
+      expect(seen.join(), isNot(contains(RegExp(r'(^|[^\\])\[comment'))));
+    });
+
+    test('every window of escaped text holds no marker of its own', () {
+      for (var seed = 0; seed < 50; seed++) {
+        final escaped = escapedBodyText(_hostileText(Random(seed)));
+        for (var offset = 0; offset <= escaped.length; offset++) {
+          for (final maxChars in [1, 2, 3, 7]) {
+            final window = TextWindow.of(
+              escaped,
+              offset: offset,
+              maxChars: maxChars,
+            );
+            expect(_hasMarker(window.text), isFalse, reason: window.text);
+          }
+        }
+      }
+    });
+
+    test('many markers in one paragraph read in linear time', () {
+      Duration timeToRead(int markers) {
+        final bytes = docx(
+          p(
+            List.filled(
+              markers,
+              '<w:r><w:t>x</w:t><w:commentReference w:id="0"/></w:r>',
+            ).join(),
+          ),
+          comments:
+              '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="A"/></w:comments>',
+        );
+        final watch = Stopwatch()..start();
+        read(bytes);
+        return watch.elapsed;
+      }
+
+      timeToRead(4000);
+      final ratio =
+          timeToRead(16000).inMicroseconds / timeToRead(4000).inMicroseconds;
+      expect(ratio, lessThan(9), reason: 'four times the markers');
+    });
+
+    test(r'a \\ before a table bar is a backslash, then a new cell', () {
+      final document = PlainDocument.parse('| a\\\\| b |\n| --- | --- |');
+      expect((document.blocks.single as Table).rows.single, [r'a\', 'b']);
+    });
+  });
+
   group('structure a stranger types is escaped', () {
     for (final MapEntry(key: forged, value: written)
         in _lineStartForgeries.entries) {
@@ -216,7 +370,7 @@ void main() {
         expect(unescapedBodyText(escaped), plain);
         expect(_hasMarker(escaped), isFalse);
 
-        final cell = escaped.replaceAll('|', r'\|');
+        final cell = escapedBars(escaped);
         for (final markdown in [
           escaped,
           '## $escaped',
