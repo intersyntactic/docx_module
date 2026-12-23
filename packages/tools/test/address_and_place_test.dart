@@ -28,6 +28,10 @@ void main() {
         '/files/{name}.txt',
         '/files/{name}-old.docx',
         '/files/{name}/content.docx',
+        '/files/{name}.docx/other.exe',
+        '/files/{name}.docx:/other',
+        '/files/{name}.docx:/content/more',
+        '/files/{name}.docx:',
       ]) {
         expect(_at(template), isNull, reason: template);
       }
@@ -57,8 +61,37 @@ void main() {
         'in the folder',
         'in the\rfolder',
         'x' * (DocumentPlace.maxLength + 1),
+        'in the\tfolder',
+        'in the\u0000folder',
+        'in the \u202Eredlof',
+        'in the\u200Bfolder',
+        'in the\u0085folder',
       ]) {
         expect(DocumentPlace.of(phrase), isNull, reason: phrase);
+      }
+    });
+  });
+
+  group('NameFindingSentence', () {
+    test('takes one whole sentence of the host\'s words', () {
+      expect(
+        NameFindingSentence.of('Find names with list_folder.')?.sentence,
+        'Find names with list_folder.',
+      );
+      expect(NameFindingSentence.of('Ésta es la lista.'), isNotNull);
+    });
+
+    test('refuses what is not one whole sentence on one line', () {
+      for (final sentence in [
+        '',
+        'find names with list_folder.',
+        'Find names with list_folder',
+        ' Find names.',
+        'Find names.\nThen read.',
+        'Find\u202E names.',
+        '${'X' * NameFindingSentence.maxLength}.',
+      ]) {
+        expect(NameFindingSentence.of(sentence), isNull, reason: sentence);
       }
     });
   });

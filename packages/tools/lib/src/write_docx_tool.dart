@@ -4,12 +4,13 @@ import 'package:is_docx_module/is_docx_module.dart'
     show ItemList, backslashEscapingSentence;
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
-    show Expression, ListOf, Text;
+    show Expression, ListOf, ParameterName, Text;
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 
 import 'document_place.dart';
 import 'expressions.dart';
+import 'host_text.dart';
 import 'read_docx_tool.dart' show maxNameLength;
 import 'word_document_address.dart';
 
@@ -20,23 +21,30 @@ const writeDocxMostMarkdown = Text.maxLength;
 /// `write_docx`: one PUT of a new Word document to [document], by name,
 /// built by the web request driver from the model's Markdown with the
 /// writer of [writer]; the Markdown itself is never sent. The model gives
-/// the name without `.docx`, which the path adds. Whether an existing
-/// document may be replaced is [document]'s to say: a Microsoft Graph path
-/// whose query holds `@microsoft.graph.conflictBehavior=fail` never
-/// replaces one, and the description promises that.
+/// the name without `.docx`, which the path adds.
 ///
 /// A grant for it reads [document]'s template and [writer] off this, so
 /// the two can't drift.
 final class WriteDocxTool {
-  WriteDocxTool({
-    required this.document,
-    required this.place,
-    required this.writer,
-  });
+  WriteDocxTool._(this.document, this.place, this.writer, this.namesFrom);
+
+  /// The tool, or null unless [document]'s template carries the query
+  /// option that makes the write fail when the name is taken, which is
+  /// what the description promises: Microsoft Graph's
+  /// `%40microsoft.graph.conflictBehavior=fail`.
+  static WriteDocxTool? of({
+    required WordDocumentAddress document,
+    required DocumentPlace place,
+    required DocxModuleVersion writer,
+    NameFindingSentence? namesFrom,
+  }) => document.queryOptions.any(failsWhenNameTaken.contains)
+      ? WriteDocxTool._(document, place, writer, namesFrom)
+      : null;
 
   final WordDocumentAddress document;
   final DocumentPlace place;
   final DocxModuleVersion writer;
+  final NameFindingSentence? namesFrom;
 
   /// The tool as sent: its name, description, input and proposal.
   late final OneActionTool definition = OneActionTool.of(
@@ -45,6 +53,7 @@ final class WriteDocxTool {
         'Writes a new Word document ${place.phrase} from Markdown, named '
         'name plus ".docx". It never replaces a document: if one of that '
         'name is already there, the write fails, so choose another name. '
+        '${sentenceBefore(namesFrom)}'
         'Only this light Markdown is written, and anything else is refused '
         'with the line it is on. Blocks are a blank line apart. A heading '
         'is one line of 1 to 6 # and a space. A paragraph is one line. A '
@@ -60,7 +69,7 @@ final class WriteDocxTool {
         '$backslashEscapingSentence',
     input: Input.fields2(
       Field(
-        const VouchedText.constant(WordDocumentAddress.hole),
+        const VouchedText.constant(WordDocumentAddress.holeName),
         Schema.string(
           minLength: const VouchedNumber.constant(1),
           maxLength: const VouchedNumber.constant(maxNameLength),
@@ -68,7 +77,7 @@ final class WriteDocxTool {
         description: 'The new document\'s file name, without ".docx".',
       ),
       Field(
-        const VouchedText.constant('markdown'),
+        const VouchedText.constant(_markdownField),
         Schema.string(
           minLength: const VouchedNumber.constant(1),
           maxLength: const VouchedNumber.constant(writeDocxMostMarkdown),
@@ -86,7 +95,7 @@ final class WriteDocxTool {
           'path': record({
             'template': constant(document.template.value),
             'fills': record({
-              WordDocumentAddress.hole: parameter(WordDocumentAddress.hole),
+              WordDocumentAddress.holeName: parameter(WordDocumentAddress.hole),
             }),
           }),
           'account': constant(encodeAccount(document.account)),
@@ -109,9 +118,17 @@ Expression _builtBody(DocxModuleVersion writer) {
       (throw StateError('a request body encodes as an object'));
   return record({
     for (final MapEntry(:key, :value) in fields.entries) key: constant(value),
-    _text: parameter('markdown'),
+    _text: parameter(_markdown),
   });
 }
 
 /// The field of an encoded [RequestBody] that holds its text.
 const _text = 'text';
+
+/// The query option that makes Microsoft Graph refuse a PUT to a name
+/// already taken rather than replace what is there, spelled as a path
+/// template can hold it.
+const failsWhenNameTaken = {'%40microsoft.graph.conflictBehavior=fail'};
+
+const _markdownField = 'markdown';
+final _markdown = ParameterName.of(_markdownField);

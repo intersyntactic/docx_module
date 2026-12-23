@@ -103,6 +103,20 @@ void main() {
       );
     });
 
+    test('with where to find names, when the host gives a sentence', () {
+      final hinted = ReadDocxTool.of(
+        document: _document,
+        place: place,
+        reader: _reader,
+        namesFrom: NameFindingSentence.of('Find names with list_folder.'),
+      )!.definition.description;
+      expect(
+        hinted,
+        contains('give "Site report". Find names with list_folder. It keeps'),
+      );
+      expect(_tool.description, contains('give "Site report". It keeps'));
+    });
+
     test('naming no tool of any one platform', () {
       expect(_tool.description, isNot(contains('list_folder')));
       expect(jsonEncode(_tool.input.schema), isNot(contains('list_folder')));

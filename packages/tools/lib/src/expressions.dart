@@ -31,8 +31,7 @@ Expression _answering(Value value) => switch (value) {
 };
 
 /// [name], one of the tool's own fields, as a reference to the call's value.
-Expression parameter(String name) =>
-    ParameterReference(parameter: ParameterName.of(name));
+Expression parameter(ParameterName name) => ParameterReference(parameter: name);
 
 /// [entries] as a record, each key spelled as written.
 Expression record(Map<String, Expression> entries) => RecordOf(

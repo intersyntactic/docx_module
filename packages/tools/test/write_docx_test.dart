@@ -15,11 +15,11 @@ final _document = addressAt(
   '?%40microsoft.graph.conflictBehavior=fail',
 );
 final _writer = DocxModuleVersion.parse('0.4.0')!;
-final _write = WriteDocxTool(
+final _write = WriteDocxTool.of(
   document: _document,
   place: place,
   writer: _writer,
-);
+)!;
 final _tool = _write.definition;
 
 ProposedRequest _put(Map<String, Object?> input) =>
@@ -104,6 +104,32 @@ void main() {
     });
   });
 
+  group('write_docx is made', () {
+    test('only for an address whose query makes a taken name fail, since '
+        'the description promises it never replaces a document', () {
+      WriteDocxTool? at(String template) => WriteDocxTool.of(
+        document: addressAt(template),
+        place: place,
+        writer: _writer,
+      );
+      final content = '$folderPath:/{name}.docx:/content';
+      expect(at(content), isNull);
+      expect(
+        at('$content?%40microsoft.graph.conflictBehavior=replace'),
+        isNull,
+      );
+      expect(at('$content?a=b'), isNull);
+      expect(
+        at('$content?%40microsoft.graph.conflictBehavior=fail'),
+        isNotNull,
+      );
+      expect(
+        at('$content?a=b&%40microsoft.graph.conflictBehavior=fail'),
+        isNotNull,
+      );
+    });
+  });
+
   group('write_docx is described', () {
     test("with the docx reader's escaping sentence word for word", () {
       expect(_tool.description, contains(backslashEscapingSentence));
@@ -118,6 +144,22 @@ void main() {
 
     test('with Markdown the writer takes, block for block', () {
       expect(PlainDocument.parse(_everyBlock).blocks, hasLength(7));
+    });
+
+    test('with where to find names, when the host gives a sentence', () {
+      expect(_tool.description, isNot(contains('list_folder')));
+      final hinted = WriteDocxTool.of(
+        document: _document,
+        place: place,
+        writer: _writer,
+        namesFrom: NameFindingSentence.of('Find names with list_folder.'),
+      )!.definition.description;
+      expect(
+        hinted,
+        contains(
+          'so choose another name. Find names with list_folder. Only this',
+        ),
+      );
     });
 
     test('as never replacing a document', () {

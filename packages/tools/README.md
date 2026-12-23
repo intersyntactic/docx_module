@@ -5,20 +5,25 @@ document is to a model: each tool's name, description, inputs and bounds,
 the reader's window and escaping rule, and the Markdown the writer takes.
 The caller supplies only where the documents live.
 
-- **`WordDocumentAddress`**: an origin, a path template whose one hole,
-  `name`, comes right before `.docx`, and the account the request goes as.
-  A template that could name anything but a Word document is refused.
+- **`WordDocumentAddress`**: an origin, a path template that ends at
+  `{name}.docx` (or, for Microsoft Graph, `{name}.docx:/content`), and the
+  account the request goes as. A template that could name anything but a
+  Word document is refused.
 - **`DocumentPlace`**: the host's phrase for where the documents are, such
-  as "in this folder's files", one line.
+  as "in this folder's files". One line, with no control or format
+  characters.
+- **`NameFindingSentence`**, optional on both tools: a whole sentence
+  telling the model where to find names, such as "Find names with
+  list_folder.". It lets the descriptions point at one platform's tool
+  without naming it themselves.
 - **`ReadDocxTool.of(...).definition`**: one `fetch` of `{name}.docx`,
   keeping only a window of its text, cut by the docx reader of the version
   given.
-- **`WriteDocxTool(...).definition`**: one PUT of a new `{name}.docx`,
+- **`WriteDocxTool.of(...).definition`**: one PUT of a new `{name}.docx`,
   whose body the web request driver builds from the model's Markdown with
-  the writer of the version given. Whether an existing document may be
-  replaced is the address's to say. For Microsoft Graph, end the template
-  with `?%40microsoft.graph.conflictBehavior=fail`, as the description
-  promises.
+  the writer of the version given. Its description promises it never
+  replaces a document, so it is made only for an address whose query holds
+  `%40microsoft.graph.conflictBehavior=fail`.
 
 The grants that let these tools reach a document stay with the caller. A
 grant reads the template, the reader or writer version, and `atMost` off

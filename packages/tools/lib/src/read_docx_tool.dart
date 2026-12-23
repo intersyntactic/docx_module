@@ -8,6 +8,7 @@ import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 
 import 'document_place.dart';
 import 'expressions.dart';
+import 'host_text.dart';
 import 'word_document_address.dart';
 
 /// How many characters `read_docx` reads when the model doesn't say:
@@ -30,6 +31,7 @@ final class ReadDocxTool {
     this.document,
     this.place,
     this.reader,
+    this.namesFrom,
     this.byDefault,
     this.atMost,
   );
@@ -40,15 +42,17 @@ final class ReadDocxTool {
     required WordDocumentAddress document,
     required DocumentPlace place,
     required DocxModuleVersion reader,
+    NameFindingSentence? namesFrom,
     int byDefault = readDocxByDefault,
     int atMost = readDocxAtMost,
   }) => 1 <= byDefault && byDefault <= atMost && atMost <= maxWindowChars
-      ? ReadDocxTool._(document, place, reader, byDefault, atMost)
+      ? ReadDocxTool._(document, place, reader, namesFrom, byDefault, atMost)
       : null;
 
   final WordDocumentAddress document;
   final DocumentPlace place;
   final DocxModuleVersion reader;
+  final NameFindingSentence? namesFrom;
   final int byDefault;
   final int atMost;
 
@@ -64,6 +68,7 @@ final class ReadDocxTool {
         'offset 0. When you answer from only part of a document, tell '
         'the user how far you read. Give its file name without ".docx": '
         'for "Site report.docx", give "Site report". '
+        '${sentenceBefore(namesFrom)}'
         'It keeps headings, lists, tables, footnotes and text boxes. A part '
         'it cannot show as words is marked where it sits, such as a comment, '
         'an equation, a chart, an image or a tracked change. Their content '
@@ -71,7 +76,7 @@ final class ReadDocxTool {
         'when an answer might depend on one. $backslashEscapingSentence',
     input: Input.fields3(
       Field(
-        const VouchedText.constant(WordDocumentAddress.hole),
+        const VouchedText.constant(WordDocumentAddress.holeName),
         Schema.string(
           minLength: const VouchedNumber.constant(1),
           maxLength: const VouchedNumber.constant(maxNameLength),
@@ -79,13 +84,13 @@ final class ReadDocxTool {
         description: 'The document\'s file name, without ".docx".',
       ),
       Field.orDefault(
-        const VouchedText.constant('offset'),
+        const VouchedText.constant(_offsetField),
         Schema.integer(minimum: const VouchedNumber.constant(0)),
         0,
         description: 'Where in the text to start, in characters.',
       ),
       Field.orDefault(
-        const VouchedText.constant('maxChars'),
+        const VouchedText.constant(_maxCharsField),
         Schema.integer(
           minimum: const VouchedNumber.constant(1),
           maximum: hostWrote(atMost),
@@ -101,14 +106,14 @@ final class ReadDocxTool {
       'path': record({
         'template': constant(document.template.value),
         'fills': record({
-          WordDocumentAddress.hole: parameter(WordDocumentAddress.hole),
+          WordDocumentAddress.holeName: parameter(WordDocumentAddress.hole),
         }),
       }),
       'account': constant(encodeAccount(document.account)),
       'keep': constant(encodeBodyToKeep(BodyToKeep.none)),
       'readAs': record({
-        'offset': parameter('offset'),
-        'maxChars': parameter('maxChars'),
+        'offset': parameter(_offset),
+        'maxChars': parameter(_maxChars),
         'readerVersion': constant(reader.value),
       }),
     }),
@@ -123,3 +128,8 @@ const maxNameLength = 250;
 VouchedNumber hostWrote(int bound) =>
     VouchedJsonValue.notWrittenBySender(JsonValue.parse(bound))
         .asVouchedInteger();
+
+const _offsetField = 'offset';
+final _offset = ParameterName.of(_offsetField);
+const _maxCharsField = 'maxChars';
+final _maxChars = ParameterName.of(_maxCharsField);
