@@ -221,8 +221,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "."
-      ref: e373f41974912e2f2f1eb206b81b6b783246c239
-      resolved-ref: e373f41974912e2f2f1eb206b81b6b783246c239
+      ref: e083fc3a637016565cc17625c167b110dc73097e
+      resolved-ref: e083fc3a637016565cc17625c167b110dc73097e
       url: "https://github.com/intersyntactic/tool_definition_vocabulary.git"
     source: git
     version: "0.13.2"
