@@ -40,12 +40,12 @@ void main() {
 
     test('refuses Markdown it does not take, by identifier and line', () async {
       final refused = _refused(await _run('a\n\n**bold**'));
-      expect((refused.identifier, refused.line), ('formatting', 3));
+      expect((refused.identifier.value, refused.line), ('formatting', 3));
     });
 
     test('names no line when the refusal is about the whole text', () async {
       final refused = _refused(await _run(''));
-      expect((refused.identifier, refused.line), ('empty', null));
+      expect((refused.identifier.value, refused.line), ('empty', null));
       expect(
         JsonObject.decode(refused.toJsonLine()).keys,
         isNot(contains('line')),
@@ -54,7 +54,7 @@ void main() {
 
     test('refuses input that is not UTF-8', () async {
       final refused = _refused(await writeOne(_input([0x61, 0xFF, 0x62])));
-      expect((refused.identifier, refused.line), ('notUtf8', null));
+      expect((refused.identifier.value, refused.line), ('notUtf8', null));
     });
 
     test(
@@ -69,7 +69,7 @@ void main() {
         }
 
         final refused = _refused(await writeOne(endless()));
-        expect(refused.identifier, 'tooLarge');
+        expect(refused.identifier.value, 'tooLarge');
         expect(given, lessThanOrEqualTo(maxInputBytes + (1 << 16)));
       },
     );
@@ -117,7 +117,9 @@ void main() {
   });
 
   group('the program', () {
-    Future<ProcessResult> program(List<int> stdinBytes) async {
+    Future<({int exitCode, List<int> stdout, String stderr})> program(
+      List<int> stdinBytes,
+    ) async {
       final process = await Process.start(Platform.resolvedExecutable, [
         'run',
         'bin/markdown_to_docx.dart',
@@ -126,7 +128,7 @@ void main() {
       await process.stdin.close();
       final out = await process.stdout.fold(<int>[], (a, b) => a..addAll(b));
       final err = await process.stderr.transform(utf8.decoder).join();
-      return ProcessResult(process.pid, await process.exitCode, out, err);
+      return (exitCode: await process.exitCode, stdout: out, stderr: err);
     }
 
     test(
@@ -135,8 +137,7 @@ void main() {
         final result = await program(utf8.encode('# Hello\n\nWorld.'));
         expect(result.exitCode, 0);
         expect(result.stderr, isEmpty);
-        final bytes = result.stdout as List<int>; // cast-ok: collected above
-        expect(WordDocument.read(bytes).text, '# Hello\n\nWorld.');
+        expect(WordDocument.read(result.stdout).text, '# Hello\n\nWorld.');
       },
     );
 
@@ -145,9 +146,7 @@ void main() {
       final result = await program(utf8.encode('a\n\n**bold**'));
       expect(result.exitCode, 1);
       expect(result.stdout, isEmpty);
-      final lines = (result.stderr as String).trim().split(
-        '\n',
-      ); // cast-ok: joined above
+      final lines = result.stderr.trim().split('\n');
       expect(lines, hasLength(1));
       expect(JsonObject.decode(lines.single).raw('refused'), 'formatting');
     });

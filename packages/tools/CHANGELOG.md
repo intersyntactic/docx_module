@@ -10,9 +10,14 @@ tools.
   `markdown_to_docx` program (is_docx_writer) with the model's Markdown as
   standard input and no arguments.
 - `HostSentence`: a sentence the host adds after what a tool gives back.
+- `NameFindingSentence` is now `HostSentence`.
 - Removed `ReadDocxTool`, the old `WriteDocxTool`, `WordDocumentAddress`,
-  `DocumentPlace`, `docxToTextRelease`, `markdownToDocxRelease` and
-  `docxContentType`. `read_docx` returns as a run of `docx_to_text`.
+  `DocumentPlace`, `docxToTextRelease`, `markdownToDocxRelease`,
+  `docxContentType`, `maxNameLength`, `readDocxByDefault` and
+  `readDocxAtMost`. `read_docx` returns as a run of `docx_to_text`.
+- is_docx_module is pinned exactly, at the version markdown_to_docx is
+  built with, so the Markdown `write_docx` describes is the Markdown the
+  writer takes.
 - is_tool_definition_vocabulary ^0.13.2 and is_program_request_vocabulary
   ^0.8.0; no longer depends on is_action_vocabulary, is_account_vocabulary,
   is_web_address_vocabulary or is_web_request_vocabulary.

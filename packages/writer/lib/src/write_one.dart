@@ -35,22 +35,28 @@ final class WriterRefused extends WriterRun {
 
   /// Refused as [buildDocxFromMarkdown] refused it.
   WriterRefused._markdown(MarkdownRefusalReason reason, int line)
-    : this._(reason.name, line > 0 ? line : null);
+    : this._(_identifier(reason.name), line > 0 ? line : null);
 
   /// Refused before the Markdown was parsed.
-  WriterRefused._input(WriterInputRefusal reason) : this._(reason.name, null);
+  WriterRefused._input(WriterInputRefusal reason)
+    : this._(_identifier(reason.name), null);
 
-  final String identifier;
+  final program.RefusalIdentifier identifier;
   final int? line;
 
   /// The one line written to standard error, as the program driver reads
   /// it.
   String toJsonLine() => program.ProgramRefused(
-    program.RefusalIdentifier.parse(identifier)!,
+    identifier,
     line: line,
     release: _release,
   ).toProgramLine();
 }
+
+/// [name], an enum value's name; every one fits the driver's grammar, as
+/// the tests check.
+program.RefusalIdentifier _identifier(String name) =>
+    program.RefusalIdentifier.parse(name)!;
 
 final _release = program.ProgramRelease.parse(
   writerRelease.name,

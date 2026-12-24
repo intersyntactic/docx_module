@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,10 +27,12 @@ List<String> _args(int offset, int maxChars) => [
   '$maxChars',
 ];
 
-ReaderWindow _window(ReaderRun run) => switch (run) {
+ReaderWindow _windowRun(ReaderRun run) => switch (run) {
   final ReaderWindow window => window,
   ReaderRefused(:final reason) => fail('refused: ${reason.name}'),
 };
+
+program.TextWindow _window(ReaderRun run) => _windowRun(run).window;
 
 DocxRefusalReason _refused(ReaderRun run) => switch (run) {
   ReaderRefused(:final reason) => reason,
@@ -122,9 +125,25 @@ void main() {
     });
   });
 
+  test('refuses as timedOut when input stalls before it ends', () async {
+    final stalled = StreamController<List<int>>();
+    stalled.add(_docx('Hello').sublist(0, 10));
+    expect(
+      _refused(
+        await readOne(
+          stalled.stream,
+          _args(0, 5),
+          timeLimit: const Duration(milliseconds: 200),
+        ),
+      ),
+      DocxRefusalReason.timedOut,
+    );
+    await stalled.close();
+  });
+
   group('the lines it prints', () {
     test('a window: text, start, end, total and the release', () async {
-      final window = _window(
+      final window = _windowRun(
         await readOne(_input(_docx('Hello')), _args(1, 3)),
       );
       expect(JsonObject.decode(window.toJsonLine()), {
@@ -144,7 +163,7 @@ void main() {
 
   group('the program driver reads back', () {
     test('a window line as a TextWindowRead', () async {
-      final line = _window(
+      final line = _windowRun(
         await readOne(_input(_docx('\u{1F600} and \\[x]')), _args(0, 50)),
       ).toJsonLine();
       final read = program.TextWindowRead.readProgramLine(line);
@@ -182,7 +201,7 @@ void main() {
     final total = _window(await readOne(_input(file), _args(0, 1000))).total;
     for (var maxChars = 1; maxChars <= 7; maxChars++) {
       for (var offset = 0; offset <= total + 2; offset++) {
-        final line = _window(
+        final line = _windowRun(
           await readOne(_input(file), _args(offset, maxChars)),
         ).toJsonLine();
         final read = program.TextWindowRead.readProgramLine(line);

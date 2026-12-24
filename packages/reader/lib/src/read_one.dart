@@ -22,25 +22,16 @@ sealed class ReaderRun {
   String toJsonLine();
 }
 
-/// [text], the characters from [start] up to [end] of [total]. Counts are
-/// Unicode code points.
+/// The window cut, as the program driver reads it: the characters from its
+/// start up to its end of its total, counted in Unicode code points.
 final class ReaderWindow extends ReaderRun {
-  ReaderWindow._(TextWindow window)
-    : text = window.text,
-      start = window.start,
-      end = window.end,
-      total = window.total;
+  const ReaderWindow._(this.window);
 
-  final String text;
-  final int start;
-  final int end;
-  final int total;
+  final program.TextWindow window;
 
   @override
-  String toJsonLine() => program.TextWindowRead(
-    program.TextWindow.parse(text: text, start: start, end: end, total: total)!,
-    release: _release,
-  ).toProgramLine();
+  String toJsonLine() =>
+      program.TextWindowRead(window, release: _release).toProgramLine();
 }
 
 /// Why there is no window: a [DocxRefusalReason], from a closed set with no
@@ -109,14 +100,25 @@ int? _wholeNumber(String raw) =>
 final _digits = RegExp(r'^(0|[1-9][0-9]{0,8})$');
 
 /// Reads all of [input] as one `.docx`, at most [DocxLimits.inputBytes] of
-/// [limits], and cuts the window [args] ask for. The file is read in a
-/// separate isolate, within [readTimeLimit]; the caller ends the process to
-/// stop one that runs on. Never throws on what [input] or [args] hold.
+/// [limits], and cuts the window [args] ask for, reading and cutting within
+/// [timeLimit]. The file is read in a separate isolate; the caller ends
+/// the process to stop one that runs on. Never throws on what [input] or
+/// [args] hold.
 Future<ReaderRun> readOne(
   Stream<List<int>> input,
   List<String> args, {
   DocxLimits limits = DocxLimits.standard,
-}) async {
+  Duration timeLimit = readTimeLimit,
+}) => _readOne(input, args, limits).timeout(
+  timeLimit,
+  onTimeout: () => const ReaderRefused._(DocxRefusalReason.timedOut),
+);
+
+Future<ReaderRun> _readOne(
+  Stream<List<int>> input,
+  List<String> args,
+  DocxLimits limits,
+) async {
   final asked = windowAsked(args);
   if (asked == null) {
     return const ReaderRefused._(DocxRefusalReason.requestInvalid);
@@ -129,25 +131,37 @@ Future<ReaderRun> readOne(
     }
   }
   final file = bytes.takeBytes();
-  return Isolate.run(() => _read(file, asked, limits)).timeout(
-    readTimeLimit,
-    onTimeout: () => const ReaderRefused._(DocxRefusalReason.timedOut),
-  );
+  return Isolate.run(() => _read(file, asked, limits));
 }
 
+/// The window, or a refusal. Anything [WordDocument.read] throws that is
+/// not a [DocxRefused] is a file it could not read as a Word document; a
+/// window the program driver's type would not take is refused the same way.
 ReaderRun _read(
   Uint8List file,
   ({int offset, int maxChars}) asked,
   DocxLimits limits,
 ) {
+  final TextWindow window;
   try {
     final text = WordDocument.read(file, limits: limits).text;
-    return ReaderWindow._(
-      TextWindow.of(text, offset: asked.offset, maxChars: asked.maxChars),
+    window = TextWindow.of(
+      text,
+      offset: asked.offset,
+      maxChars: asked.maxChars,
     );
   } on DocxRefused catch (refused) {
     return ReaderRefused._(refused.reason);
-  } on FormatException {
+  } on Object {
     return const ReaderRefused._(DocxRefusalReason.notWordDocument);
   }
+  return switch (program.TextWindow.parse(
+    text: window.text,
+    start: window.start,
+    end: window.end,
+    total: window.total,
+  )) {
+    final parsed? => ReaderWindow._(parsed),
+    null => const ReaderRefused._(DocxRefusalReason.notWordDocument),
+  };
 }

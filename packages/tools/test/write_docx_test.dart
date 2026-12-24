@@ -1,7 +1,9 @@
+import 'dart:io';
+
 import 'package:checked_json/checked_json.dart'
     show JsonValue, VouchedJsonValue;
 import 'package:is_docx_module/is_docx_module.dart'
-    show PlainDocument, backslashEscapingSentence;
+    show PlainDocument, backslashEscapingSentence, docxModuleVersion;
 import 'package:is_docx_tools/is_docx_tools.dart';
 import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart'
@@ -101,6 +103,11 @@ void main() {
         expect(tool.description, isNot(contains(word)), reason: word);
       }
     });
+  });
+
+  test('pins the is_docx_module markdown_to_docx is built with', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('\n  is_docx_module: $docxModuleVersion\n'));
   });
 
   test('no Markdown past what an expression holds', () {
