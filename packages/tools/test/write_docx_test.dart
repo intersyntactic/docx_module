@@ -1,8 +1,11 @@
-import 'package:checked_json/checked_json.dart' show JsonValue;
+import 'package:checked_json/checked_json.dart'
+    show JsonValue, VouchedJsonValue;
 import 'package:is_docx_module/is_docx_module.dart'
     show PlainDocument, backslashEscapingSentence;
 import 'package:is_docx_tools/is_docx_tools.dart';
 import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart';
+import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart'
+    show OneActionTool, ProposalCheck;
 import 'package:is_tool_expression_language/is_tool_expression_language.dart';
 import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
     as tel;
@@ -49,6 +52,27 @@ void main() {
         args.toJson().raw('inFolder'),
         Args.parse(const [])!.toJson().raw('inFolder'),
       );
+    });
+  });
+
+  group('write_docx as a tool definition', () {
+    test('proposes a run of markdown_to_docx with its args', () {
+      final definition = tool.definition;
+      expect(definition.name, WriteDocxTool.name);
+      expect(definition.program, WriteDocxTool.program);
+      expect(definition.description, tool.description);
+      final steps = definition.toJson().raw('steps');
+      expect(steps, ['propose', 'run', 'markdown_to_docx', tool.args.toJson()]);
+    });
+
+    test('reads back as written', () {
+      final written = tool.definition.toJson();
+      final read = OneActionTool.parse(
+        VouchedJsonValue.notWrittenBySender(written),
+        check: ProposalCheck.none,
+      );
+      expect(read?.toJson().toString(), written.toString());
+      expect(read?.program, WriteDocxTool.program);
     });
   });
 

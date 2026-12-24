@@ -21,8 +21,20 @@ const writeDocxMostMarkdown = Text.maxLength;
 final class WriteDocxTool {
   const WriteDocxTool({this.afterwards});
 
+  /// The tool's name, as the model calls it.
+  static final name = ToolName.of('write_docx');
+
   /// The program the run starts.
   static final program = ProgramName.parse('markdown_to_docx')!;
+
+  /// The tool as data: each call proposes a run of [program] with [args].
+  OneActionTool get definition => OneActionTool.run(
+    name: name,
+    description: description,
+    input: input,
+    program: program,
+    actionInput: args,
+  );
 
   /// A sentence the host adds after what the tool gives back.
   final HostSentence? afterwards;

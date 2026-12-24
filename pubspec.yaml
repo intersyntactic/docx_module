@@ -13,3 +13,11 @@ workspace:
   - packages/reader
   - packages/tools
   - packages/writer
+
+# Until is_tool_definition_vocabulary 0.13.2 is on pub.dev: the head of its
+# feat/run-executable branch.
+dependency_overrides:
+  is_tool_definition_vocabulary:
+    git:
+      url: https://github.com/intersyntactic/tool_definition_vocabulary.git
+      ref: e373f41974912e2f2f1eb206b81b6b783246c239
