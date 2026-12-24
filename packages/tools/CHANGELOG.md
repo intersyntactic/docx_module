@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+Breaking: the docx format tools only. They reach no network; fetching a
+document to a file and sending a built file are a platform connector's
+tools.
+
+- `WriteDocxTool().definition`: `write_docx`, a `OneActionTool.run` of the
+  `markdown_to_docx` program (is_docx_writer) with the model's Markdown as
+  standard input and no arguments.
+- `HostSentence`: a sentence the host adds after what a tool gives back.
+- Removed `ReadDocxTool`, the old `WriteDocxTool`, `WordDocumentAddress`,
+  `DocumentPlace`, `docxToTextRelease`, `markdownToDocxRelease` and
+  `docxContentType`. `read_docx` returns as a run of `docx_to_text`.
+- is_tool_definition_vocabulary ^0.13.2 and is_program_request_vocabulary
+  ^0.8.0; no longer depends on is_action_vocabulary, is_account_vocabulary,
+  is_web_address_vocabulary or is_web_request_vocabulary.
+
 ## 0.1.0
 
 The `read_docx` and `write_docx` tools, sent as data, for any place a
