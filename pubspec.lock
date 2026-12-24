@@ -218,13 +218,12 @@ packages:
     source: hosted
     version: "0.2.2"
   is_tool_definition_vocabulary:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "."
-      ref: e083fc3a637016565cc17625c167b110dc73097e
-      resolved-ref: e083fc3a637016565cc17625c167b110dc73097e
-      url: "https://github.com/intersyntactic/tool_definition_vocabulary.git"
-    source: git
+      name: is_tool_definition_vocabulary
+      sha256: "64ed1ed8b55415147ae2430fbf22c72e74527bc11002e214a4af9f5e9adbf552"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.13.2"
   is_tool_expression_language:
     dependency: transitive
