@@ -169,14 +169,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.0"
-  is_action_vocabulary:
-    dependency: transitive
-    description:
-      name: is_action_vocabulary
-      sha256: e29c9584a7186c40df345a5a1f4b0e712613e6e3d01f3013bb1fde2b0c18d6b0
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.4.0"
   is_content_id:
     dependency: transitive
     description:
@@ -185,30 +177,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.1"
-  is_conversation_vocabulary:
-    dependency: transitive
-    description:
-      name: is_conversation_vocabulary
-      sha256: "872c64dd4697053e7616587a2690e7909dd4740fad73da9b0c93bc8eb0285d92"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.14.0"
-  is_file_request_vocabulary:
-    dependency: transitive
-    description:
-      name: is_file_request_vocabulary
-      sha256: "28c40e94164d616ad0da795e8ed11072f5e314abcbeb60ef5c2a36edaeee1048"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.9.0"
-  is_logbook_vocabulary:
-    dependency: transitive
-    description:
-      name: is_logbook_vocabulary
-      sha256: "651f2fd21c0dc868b165ceede7846136ae3a03f8b923e532e7ab56983014cbd1"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.11.0"
   is_model_vocabulary:
     dependency: transitive
     description:
@@ -237,10 +205,10 @@ packages:
     dependency: transitive
     description:
       name: is_program_request_vocabulary
-      sha256: "164d091ed9d4434d80904dd7b78c3ee5c881d5d0c7390fe84333576c770f9f18"
+      sha256: "673d8cc5400d25559f854f8a00567f0ae1a3826861d472573a85128d00d8c87e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.1"
+    version: "0.8.1"
   is_relative_path_vocabulary:
     dependency: transitive
     description:
@@ -253,10 +221,10 @@ packages:
     dependency: transitive
     description:
       name: is_tool_definition_vocabulary
-      sha256: "34d04fe9a9ea77d45b5ac5a680917f9e5eeae35560649e03cff0491289967146"
+      sha256: "64ed1ed8b55415147ae2430fbf22c72e74527bc11002e214a4af9f5e9adbf552"
       url: "https://pub.dev"
     source: hosted
-    version: "0.13.1"
+    version: "0.13.2"
   is_tool_expression_language:
     dependency: transitive
     description:
@@ -273,14 +241,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.0"
-  is_trajectory_os_user_vocabulary:
-    dependency: transitive
-    description:
-      name: is_trajectory_os_user_vocabulary
-      sha256: "18afb22dd4127a4a65d7d441a1c53abb6d2efa34335c359e1e31b1dafb80183f"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.4.0"
   is_unicode_text:
     dependency: transitive
     description:
@@ -289,30 +249,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.1"
-  is_unix_socket_user_check:
-    dependency: transitive
-    description:
-      name: is_unix_socket_user_check
-      sha256: "142f01783496e6b345a743e85c56f2045e5b30c949298a0a3df449b2c57bae1d"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.5.1"
-  is_web_address_vocabulary:
-    dependency: transitive
-    description:
-      name: is_web_address_vocabulary
-      sha256: db3397ed040106e9ad55706ec416778924fc2315a233d5f0fa5966f37d17ad25
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.4.5"
-  is_web_request_vocabulary:
-    dependency: transitive
-    description:
-      name: is_web_request_vocabulary
-      sha256: "5716ef4ad21f3d5d770ab79147839d3110585bf04bc8b4797453b434baa6c9ae"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.13.2"
   lints:
     dependency: transitive
     description:

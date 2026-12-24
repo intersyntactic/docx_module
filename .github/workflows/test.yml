@@ -29,6 +29,8 @@ jobs:
         working-directory: packages/reader
       - run: dart test
         working-directory: packages/tools
+      - run: dart test
+        working-directory: packages/writer
       - run: dart pub publish --dry-run
         working-directory: packages/module
       - run: dart pub publish --dry-run

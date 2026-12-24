@@ -1,0 +1,24 @@
+name: is_docx_writer
+description: >-
+  markdown_to_docx: a program that reads light Markdown on standard input
+  and writes a .docx on standard output, or writes nothing and refuses with
+  one JSON line on standard error. It has no network and no files.
+version: 0.1.0
+repository: https://github.com/intersyntactic/docx_module
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+executables:
+  markdown_to_docx: markdown_to_docx
+
+dependencies:
+  is_docx_module: 0.5.0
+  is_program_request_vocabulary: ^0.8.1
+
+dev_dependencies:
+  checked_json: ^0.7.6
+  lints: ^6.1.0
+  test: ^1.33.0
