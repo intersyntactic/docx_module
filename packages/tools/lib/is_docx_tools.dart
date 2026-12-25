@@ -4,4 +4,5 @@
 library;
 
 export 'src/host_text.dart' show HostSentence;
+export 'src/read_docx.dart';
 export 'src/write_docx.dart';

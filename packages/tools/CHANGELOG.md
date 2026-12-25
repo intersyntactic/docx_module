@@ -9,15 +9,20 @@ tools.
 - `WriteDocxTool().definition`: `write_docx`, a `OneActionTool.run` of the
   `markdown_to_docx` program (is_docx_writer) with the model's Markdown as
   standard input and no arguments.
+- `ReadDocxTool.of(windowChars:)`: `read_docx`, a `OneActionTool.run` of
+  `docx_to_text` (is_docx_reader) on a fetched file named by the call's
+  `sha256`, with `--offset 0 --max-chars <windowChars>`: the first window
+  of its text. Paging waits on TEL writing a whole number as text.
 - `HostSentence`: a sentence the host adds after what a tool gives back.
 - `NameFindingSentence` is now `HostSentence`.
 - Removed `ReadDocxTool`, the old `WriteDocxTool`, `WordDocumentAddress`,
   `DocumentPlace`, `docxToTextRelease`, `markdownToDocxRelease`,
   `docxContentType`, `maxNameLength`, `readDocxByDefault` and
-  `readDocxAtMost`. `read_docx` returns as a run of `docx_to_text`.
-- is_tool_definition_vocabulary ^0.13.2 and is_program_request_vocabulary
-  ^0.8.0; no longer depends on is_action_vocabulary, is_account_vocabulary,
-  is_web_address_vocabulary or is_web_request_vocabulary.
+  `readDocxAtMost`.
+- is_tool_definition_vocabulary ^0.13.2, is_program_request_vocabulary
+  ^0.8.1 and is_content_id ^0.2.1; no longer depends on
+  is_action_vocabulary, is_account_vocabulary, is_web_address_vocabulary or
+  is_web_request_vocabulary.
 
 ## 0.1.0
 
