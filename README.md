@@ -13,8 +13,7 @@ The docx module's workspace, resolved into one lock:
   `markdown_to_docx` program. Not published; infra builds it from its tag,
   `is_docx_writer-v<version>`.
 - [`packages/tools`](packages/tools): `is_docx_tools`, the docx format tools
-  as data: `write_docx` now, and `read_docx` once TEL can write a whole
-  number as text. Published to pub.dev.
+  as data: `read_docx` and `write_docx`. Published to pub.dev.
 
 Infra builds a program from its tag with `dart pub get` at the root, then
 `dart compile exe packages/<package>/bin/<program>.dart`.
