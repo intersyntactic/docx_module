@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1
+
+- Takes archive ^4.8.3. Before 4.8.3, the zip decoder unzipped an entry
+  marked as a Unix symbolic link whole while it read the directory, before
+  any limit here, so a 4.6 MB file holding a deflated "link" of 1 GiB of
+  zeros took the reader to over 2 GiB of memory before it was refused.
+  4.8.3 refuses a link target over 64 KiB, and `WordDocument.read` turns
+  that into `DocxRefused`.
+- A test holds `WordDocument.read` to throwing nothing but `DocxRefused`:
+  every truncation and thousands of random changes of a stored and a
+  deflated `.docx`, an encrypted link entry, and character references to
+  numbers that are no character.
+
 ## 0.6.0
 
 Breaking: the docx reader's socket wire is gone. The reader is a program
