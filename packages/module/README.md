@@ -174,15 +174,6 @@ itself, dated 1 January 1980 with no extra fields, so the same document and
 `DocxProgram` names the writer and the reader as a release names a program,
 beside `docxModuleVersion` and `docxMediaType`.
 
-## The docx reader's wire
-
-`DocxReadRequest` and `DocxReadAnswer` are what the web request driver and
-the docx reader program (`is_docx_reader`, in this repo's
-`packages/reader`) say over the reader's socket: a JSON line of the request
-and then the file's bytes; one JSON line back, a window or a refusal reason.
-`DocxWindowAnswer.answers(request)` is the driver's check that a window fits
-what it asked for.
-
 The tools that read a SharePoint or OneDrive folder through Microsoft Graph
 are in [is_share_point_module](https://github.com/intersyntactic/share_point_module).
 

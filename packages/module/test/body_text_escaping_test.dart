@@ -441,43 +441,28 @@ void main() {
       expect(seen.join(), isNot(contains(RegExp(r'(^|[^\\])\[comment'))));
     });
 
-    test('every window the reader makes answers the request it was made '
-        'for', () {
+    test('every window starts at its offset or one past it, and holds no '
+        'more than it was asked for', () {
       for (var seed = 0; seed < 50; seed++) {
         final escaped = escapedBodyText(_hostileText(Random(seed)));
-        for (var offset = 0; offset <= escaped.length + 1; offset++) {
+        final total = escaped.runes.length;
+        for (var offset = 0; offset <= total + 1; offset++) {
+          final asked = offset < total ? offset : total;
           for (final maxChars in [1, 2, 3, 7]) {
-            final request = DocxReadRequest.of(
-              length: 1,
-              offset: offset,
-              maxChars: maxChars,
-            )!;
             final window = TextWindow.of(
               escaped,
               offset: offset,
               maxChars: maxChars,
             );
-            expect(
-              DocxWindowAnswer.of(window).answers(request),
-              isTrue,
-              reason: '$escaped at $offset, $maxChars',
-            );
+            final characters = window.text.runes.length;
+            final reason = '$escaped at $offset, $maxChars';
+            expect([asked, asked + 1], contains(window.start), reason: reason);
+            expect(characters, lessThanOrEqualTo(maxChars), reason: reason);
+            expect(window.end, lessThanOrEqualTo(total), reason: reason);
+            expect(window.total, total, reason: reason);
           }
         }
       }
-    });
-
-    test('a window two past the offset answers no request', () {
-      final request = DocxReadRequest.of(length: 1, offset: 2, maxChars: 5)!;
-      expect(
-        const DocxWindowAnswer(
-          text: 'cd',
-          start: 4,
-          end: 6,
-          total: 9,
-        ).answers(request),
-        isFalse,
-      );
     });
 
     test('every window of escaped text holds no marker of its own', () {

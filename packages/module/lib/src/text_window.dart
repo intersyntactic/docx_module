@@ -1,4 +1,9 @@
 import 'body_text_escaping.dart';
+import 'docx_refusal.dart';
+
+/// The most characters one window may ask for. The reader refuses more with
+/// [DocxRefusalReason.requestInvalid], whatever the caller's own limit.
+const maxWindowChars = 100000;
 
 /// Part of a text: the characters from [start] up to [end] of [total].
 ///
