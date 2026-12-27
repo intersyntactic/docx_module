@@ -82,7 +82,7 @@ void main() {
       expect(line, {
         'refused': 'formatting',
         'line': 3,
-        'release': {'name': 'is_docx_writer', 'version': '0.1.0'},
+        'release': {'name': 'is_docx_writer', 'version': '0.1.1'},
       });
     });
   });

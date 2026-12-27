@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+Breaking: the docx reader's socket wire is gone. The reader is a program
+the program driver runs with the file on standard input, so nothing speaks
+the socket.
+
+- `DocxReadRequest`, `DocxReadAnswer`, `DocxWindowAnswer` and
+  `DocxRefusalAnswer` are removed, with `cutByThisRelease` and
+  `DocxWindowAnswer.answers`.
+- `maxWindowChars` stays, beside `TextWindow`.
+
 ## 0.5.0
 
 For writing a Word document from a model's Markdown in a program that

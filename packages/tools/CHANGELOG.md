@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Takes is_docx_module ^0.6.0. The tools' definitions are unchanged.
+
 ## 0.2.0
 
 Breaking: the docx format tools only. They reach no network; fetching a

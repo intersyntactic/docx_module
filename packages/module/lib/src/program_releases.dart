@@ -8,7 +8,7 @@ library;
 /// window [DocxProgram.docxToText] gives is this package's code alone; the
 /// docx reader program, `is_docx_reader`, adds around it how a request is
 /// read and limited, its time limit, and which refusal a failure is.
-const docxModuleVersion = '0.5.0';
+const docxModuleVersion = '0.6.0';
 
 /// The programs this package's code is.
 enum DocxProgram {

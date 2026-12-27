@@ -7,7 +7,7 @@ import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart
 
 /// This program's release: its package and version, which pins
 /// is_docx_module exactly, so the two fix all the code that ran.
-const readerRelease = (name: 'is_docx_reader', version: '0.3.0');
+const readerRelease = (name: 'is_docx_reader', version: '0.3.1');
 
 /// How long reading one file may take, beside whatever limit the runner
 /// sets.
