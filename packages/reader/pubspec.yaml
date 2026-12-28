@@ -3,7 +3,7 @@ description: >-
   docx_to_text: a program that reads one .docx on standard input and prints
   one JSON line, a window of its text, or refuses with one JSON line on
   standard error. It has no network and no files.
-version: 0.3.2
+version: 0.3.3
 repository: https://github.com/intersyntactic/docx_module
 publish_to: none
 resolution: workspace
@@ -16,7 +16,7 @@ executables:
 
 dependencies:
   is_docx_module: 0.6.1
-  is_program_request_vocabulary: ^0.8.1
+  is_program_request_vocabulary: ^0.9.0
 
 dev_dependencies:
   checked_json: ^0.7.6

@@ -148,7 +148,7 @@ void main() {
       );
       expect(JsonObject.decode(window.toJsonLine()), {
         'window': {'text': 'ell', 'start': 1, 'end': 4, 'total': 5},
-        'release': {'name': 'is_docx_reader', 'version': '0.3.2'},
+        'release': {'name': 'is_docx_reader', 'version': '0.3.3'},
       });
     });
 
@@ -156,7 +156,7 @@ void main() {
       final refused = await readOne(_input([1, 2, 3]), _args(0, 1));
       expect(JsonObject.decode(refused.toJsonLine()), {
         'refused': 'notWordDocument',
-        'release': {'name': 'is_docx_reader', 'version': '0.3.2'},
+        'release': {'name': 'is_docx_reader', 'version': '0.3.3'},
       });
     });
   });

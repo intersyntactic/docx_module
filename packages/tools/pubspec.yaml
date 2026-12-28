@@ -3,7 +3,7 @@ description: >-
   The docx format tools, sent as data: what the docx reader and writer
   programs are to a model, and the arguments each run is given. No network:
   fetching and sending files are other tools'.
-version: 0.2.1
+version: 0.3.0
 repository: https://github.com/intersyntactic/docx_module
 
 resolution: workspace
@@ -15,11 +15,11 @@ dependencies:
   checked_json: ^0.7.6
   is_content_id: ^0.2.1
   is_docx_module: ^0.6.0
-  is_program_request_vocabulary: ^0.8.1
-  is_tool_definition_vocabulary: ^0.13.2
-  is_tool_expression_vocabulary: ^0.3.0
+  is_program_request_vocabulary: ^0.9.0
+  is_tool_definition_vocabulary: ^0.14.1
+  is_tool_expression_vocabulary: ^0.4.0
 
 dev_dependencies:
-  is_tool_expression_language: ^0.3.0
+  is_tool_expression_language: ^0.4.0
   lints: ^6.1.0
   test: ^1.34.0
