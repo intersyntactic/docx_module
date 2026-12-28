@@ -5,6 +5,7 @@ import 'package:is_docx_module/is_docx_module.dart';
 import 'package:is_docx_module/src/body_text_escaping.dart';
 import 'package:test/test.dart';
 
+import 'growth.dart';
 import 'word_document_test.dart' show docx, p, r, read;
 
 const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -482,26 +483,20 @@ void main() {
     });
 
     test('many markers in one paragraph read in linear time', () {
-      Duration timeToRead(int markers) {
-        final bytes = docx(
-          p(
-            List.filled(
-              markers,
-              '<w:r><w:t>x</w:t><w:commentReference w:id="0"/></w:r>',
-            ).join(),
-          ),
-          comments:
-              '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="A"/></w:comments>',
-        );
-        final watch = Stopwatch()..start();
-        read(bytes);
-        return watch.elapsed;
-      }
-
-      timeToRead(4000);
-      final ratio =
-          timeToRead(16000).inMicroseconds / timeToRead(4000).inMicroseconds;
-      expect(ratio, lessThan(9), reason: 'four times the markers');
+      List<int> withMarkers(int markers) => docx(
+        p(
+          List.filled(
+            markers,
+            '<w:r><w:t>x</w:t><w:commentReference w:id="0"/></w:r>',
+          ).join(),
+        ),
+        comments:
+            '<w:comments xmlns:w="$_w"><w:comment w:id="0" w:author="A"/></w:comments>',
+      );
+      final files = {
+        for (final markers in [500, 8000]) markers: withMarkers(markers),
+      };
+      expectLinearTime((size) => read(files[size]!), from: 500);
     });
 
     test(r'a \\ before a table bar is a backslash, then a new cell', () {
