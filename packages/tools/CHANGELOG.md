@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Breaking: the definitions are is_tool_definition_vocabulary ^0.14.1's
+  `OneActionTool`, over is_tool_expression_vocabulary ^0.4.0 and
+  is_program_request_vocabulary ^0.9.0. Both tools' JSON is unchanged.
+
 ## 0.2.1
 
 - Takes is_docx_module ^0.6.0. The tools' definitions are unchanged.

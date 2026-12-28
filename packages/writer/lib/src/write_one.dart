@@ -7,7 +7,7 @@ import 'package:is_program_request_vocabulary/is_program_request_vocabulary.dart
 
 /// This program's release: its package and version, which pins
 /// is_docx_module exactly, so the two fix all the code that ran.
-const writerRelease = (name: 'is_docx_writer', version: '0.1.2');
+const writerRelease = (name: 'is_docx_writer', version: '0.1.3');
 
 /// The most bytes of Markdown read from standard input: at most
 /// [PlainDocument.maxMarkdownChars] UTF-16 code units, each at most three
