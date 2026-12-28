@@ -67,6 +67,17 @@ bool _endsLine(int unit) =>
 /// Every character that can end a line, as [_endsLine] has them.
 final lineEnds = RegExp('[\n\v\f\r\x1C-\x1E\x85  ]');
 
+/// [text] with each line end, and the white space around it, as one space.
+String onOneLine(String text) => text.replaceAllMapped(
+  _lineEndOrSpaces,
+  (match) => match[0]!.contains(lineEnds) ? ' ' : match[0]!,
+);
+
+/// A line end with the white space around it, or else a whole run of white
+/// space. Without the second, a long run with no line end is searched again
+/// from each of its characters.
+final _lineEndOrSpaces = RegExp('\\s*(?:${lineEnds.pattern})\\s*|\\s+');
+
 /// A character that shows nothing: a format or default-ignorable
 /// character, or the blank braille pattern.
 final _invisible = RegExp(
