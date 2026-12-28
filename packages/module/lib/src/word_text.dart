@@ -358,12 +358,8 @@ final class WordText {
     if (width == 0) return const [];
     if (width == 1) return [for (final row in rows) ...row.expand((c) => c)];
 
-    String cellText(List<_Block> blocks) => escapedBars(
-      blocks
-          .map((b) => b.text)
-          .join(' ')
-          .replaceAll(RegExp('\\s*(?:${lineEnds.pattern})\\s*'), ' '),
-    );
+    String cellText(List<_Block> blocks) =>
+        escapedBars(onOneLine(blocks.map((b) => b.text).join(' ')));
     String line(Iterable<String> cells) => '| ${cells.join(' | ')} |';
     final lines = [
       for (final row in rows)

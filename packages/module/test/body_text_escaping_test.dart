@@ -499,6 +499,39 @@ void main() {
       expectLinearTime((size) => read(files[size]!), from: 500);
     });
 
+    test('a table cell of many spaces reads in linear time', () {
+      List<int> withSpaces(int spaces) => docx(
+        '<w:tbl><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">a'
+        '${' ' * spaces}b</w:t></w:r></w:p></w:tc>'
+        '<w:tc>${p(r('c'))}</w:tc></w:tr></w:tbl>',
+      );
+      final files = {
+        for (final spaces in [1000, 16000]) spaces: withSpaces(spaces),
+      };
+      expect(read(files[1000]!), startsWith('| a${' ' * 1000}b | c |'));
+      expectLinearTime((size) => read(files[size]!), from: 1000);
+    });
+
+    test('onOneLine makes each line end, with the white space around it, '
+        'one space', () {
+      final spelledOut = RegExp('\\s*(?:${lineEnds.pattern})\\s*');
+      var texts = [''];
+      for (var length = 1; length <= 5; length++) {
+        texts = [
+          for (final text in texts)
+            for (final next in ['a', ' ', '\u00A0', '\n', '\x1C', '\u0085'])
+              '$text$next',
+        ];
+        for (final text in texts) {
+          expect(
+            onOneLine(text),
+            text.replaceAll(spelledOut, ' '),
+            reason: '${text.codeUnits}',
+          );
+        }
+      }
+    });
+
     test(r'a \\ before a table bar is a backslash, then a new cell', () {
       final document = PlainDocument.parse('| a\\\\| b |\n| --- | --- |');
       expect((document.blocks.single as Table).rows.single, [r'a\', 'b']);
